@@ -1,4 +1,5 @@
 [General]
+Mode=C
 Delay=1000
 ExtraEventSamplingDelay=1000
 Oversampling=false
