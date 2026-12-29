@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import sys
 import time
 from collections.abc import Awaitable, Callable
 from typing import Any, Literal
@@ -24,15 +25,19 @@ HEARTBEAT_IDLE_THRESHOLD_SECONDS = 20.0
 # The roaster streams telemetry about once per second. A long silence means the
 # link is dead even if the OS still reports the client as connected.
 TELEMETRY_STALE_SECONDS = 30.0
+HEATER_OFF_ATTEMPTS = 2
+HEATER_OFF_CONFIRM_SECONDS = 4.0
 
 
 def explain_ble_error(error: Exception) -> str:
     """Turn a Bluetooth failure into a message that says what to do about it."""
     text = str(error)
     if "not authorized" in text:
+        packaged = getattr(sys, "frozen", False)
+        app = "this app" if packaged else "the app this bridge was started from"
         return (
-            "macOS is blocking Bluetooth for the app this bridge was started from. Allow it in"
-            " System Settings > Privacy & Security > Bluetooth, then quit and reopen that app."
+            f"macOS is blocking Bluetooth for {app}. Allow it in System Settings > Privacy &"
+            f" Security > Bluetooth, then quit and reopen {'it' if packaged else 'that app'}."
         )
     if "turned off" in text:
         # bleak also reports this when macOS takes over a second to start
@@ -54,6 +59,8 @@ class BLEClient:
         self.reconnection_attempts = 0
         self.connection_event = asyncio.Event()
         self._heartbeat_task: asyncio.Task[None] | None = None
+        # Why there is no connection, in words for the person at the roaster.
+        self.problem: str | None = None
 
     @property
     def status(self) -> BLEStatus:
@@ -103,12 +110,13 @@ class BLEClient:
 
                 if not target_device:
                     if not searching:
-                        logger.warning(
+                        self.problem = (
                             f"Roaster not found (no '{self.device_name_prefix}*' device). Check"
                             " that it is on and in range, and that nothing else is connected to"
                             " it: another copy of this bridge, Artisan over Bluetooth, or a"
                             f" phone. Checking again every {RESCAN_DELAY_SECONDS:.0f} seconds."
                         )
+                        logger.warning(self.problem)
                     searching = True
                     await asyncio.sleep(RESCAN_DELAY_SECONDS)
                     continue
@@ -149,12 +157,20 @@ class BLEClient:
 
                         self.machine.last_telemetry_time = time.time()
                         self._heartbeat_task = asyncio.create_task(self._send_heartbeat())
+                        self.problem = None
                         logger.info(f"Connected to {target_device.name}.")
                         await self.connection_event.wait()
-                        logger.warning("Lost the connection to the roaster. Reconnecting...")
+                        self.problem = "Lost the connection to the roaster. Reconnecting..."
+                        if self.heater_value > 0:
+                            self.problem += (
+                                f" The heater was at {self.heater_value}% and stays there until"
+                                " something changes it. Check the roaster now."
+                            )
+                        logger.warning(self.problem)
 
                 except (BleakError, asyncio.TimeoutError) as e:
-                    logger.error(explain_ble_error(e))
+                    self.problem = explain_ble_error(e)
+                    logger.error(self.problem)
                     self.reconnection_attempts += 1
                 except Exception as e:
                     logger.error(f"Unexpected error during BLE interaction: {e}", exc_info=True)
@@ -166,10 +182,12 @@ class BLEClient:
                         self._heartbeat_task = None
 
             except BleakError as e:
-                logger.error(explain_ble_error(e))
+                self.problem = explain_ble_error(e)
+                logger.error(self.problem)
                 self.reconnection_attempts += 1
             except Exception as e:
-                logger.error(f"Unexpected error in BLE client loop: {e}")
+                self.problem = f"Bluetooth is not available: {e}"
+                logger.error(self.problem)
                 self.reconnection_attempts += 1
 
             backoff_delay = min(
@@ -206,6 +224,9 @@ class BLEClient:
                 idle_time = time.time() - self.machine.last_command_time
                 if (
                     idle_time > HEARTBEAT_IDLE_THRESHOLD_SECONDS
+                    # Without a recent reading the fan value is a guess, 0 at
+                    # first, and sending it could stop the fan on a hot roaster.
+                    and self.machine.has_fresh_reading
                     and self.client is not None
                     and self.client.is_connected
                 ):
@@ -236,6 +257,28 @@ class BLEClient:
         except Exception as e:
             logger.error(f"Error executing command {command_name}: {e}")
             return False
+
+    async def turn_heater_off(self) -> bool:
+        """Turn the heater off and wait for the roaster to report it. The fan keeps running."""
+        for _ in range(HEATER_OFF_ATTEMPTS):
+            if self.client is None or not self.client.is_connected:
+                return False
+            if not await self.machine.heater_off(self.client):
+                continue
+            sent_at = time.time()
+            while time.time() - sent_at < HEATER_OFF_CONFIRM_SECONDS:
+                if self.machine.last_reading_time > sent_at and self.heater_value == 0:
+                    return True
+                await asyncio.sleep(0.1)
+        return False
+
+    @property
+    def has_fresh_reading(self) -> bool:
+        return self.status == "Connected" and self.machine.has_fresh_reading
+
+    @property
+    def pid_on_sent(self) -> bool | None:
+        return self.machine.pid_on_sent
 
     @property
     def bean_temperature(self) -> float:

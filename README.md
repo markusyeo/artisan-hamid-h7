@@ -9,6 +9,27 @@ A local bridge connecting the Hamid H7 and H7s coffee roaster to [Artisan](https
 +-------------------+           +-----------------------+           +-------------------+
 ```
 
+## Download
+
+Get the app for your computer from the [latest release](https://github.com/markusyeo/artisan-hamid-h7/releases/latest). The zip has the app, the Artisan settings file, and a `READ ME.txt` with three setup steps. You don't need Python or a terminal.
+
+The app is a small window that shows whether the roaster and Artisan are connected, the current readings, and a button to turn the heater off. It isn't signed with a paid certificate, so macOS and Windows warn you the first time you open it. `READ ME.txt` explains how to get past that.
+
+To run the bridge from source instead, follow [Installation](#installation).
+
+## Safety
+
+The bridge controls a real heater, so stay with the roaster whenever it is on.
+
+- **Stopping the bridge turns the heater off.** It also turns PID off, waits for the roaster to report 0, and tells you if it doesn't. The fan keeps running. This can't work if the bridge crashes, the computer loses power, or you close a terminal window on Windows.
+- **Heat 0 also turns PID off.** Otherwise the next PID target from Artisan turns the heater back on.
+- **If Bluetooth drops, the heater stays at its last setting.** The bridge can't reach the roaster to change it, and the firmware has no timeout that we could find. Turn it off at the roaster.
+- **The fan stays at 30% or more while PID is on.** The firmware cuts the heater at a lower fan speed in manual mode, but we found no such check in PID mode.
+- **PID targets above 250 °C are refused.** Keep Artisan in Celsius, because the roaster reads every target as Celsius.
+- **Web pages can't connect.** Only programs on your computer can control the roaster.
+
+The points about the firmware come from reading its code and haven't all been tested on a roaster.
+
 ## Features
 
 - **Artisan WebSocket server.** Listens on `localhost:8080` and streams live temperature data.
@@ -16,6 +37,7 @@ A local bridge connecting the Hamid H7 and H7s coffee roaster to [Artisan](https
 - **Hardware control.** Controls heater power, fan speed, and PID target temperature.
 - **Live telemetry.** Streams Bean Temperature (BT) and Environment Temperature (ET) readings every second.
 - **Connection keepalive.** Sends periodic background writes to prevent roaster idle disconnects.
+- **Honest outages.** Shows missing values in Artisan when readings stop, instead of the last ones.
 - **Safe write pacing.** Paces writes by hardware timestamps to prevent roaster microcontroller buffer overflows.
 
 ## Requirements
@@ -31,7 +53,7 @@ A local bridge connecting the Hamid H7 and H7s coffee roaster to [Artisan](https
 2. Clone the repository and install all dependencies:
 
 ```bash
-git clone https://github.com/your-username/artisan-hamid-h7.git
+git clone https://github.com/markusyeo/artisan-hamid-h7.git
 cd artisan-hamid-h7
 uv sync
 ```
@@ -61,7 +83,9 @@ A normal start looks like this:
 ... INFO - Connected to MATCHBOX_1234.
 ```
 
-To stop the bridge, press Ctrl+C once. Stopping the bridge does not turn the heater off. The roaster keeps its last heater setting.
+To stop the bridge, press Ctrl+C once and wait for the prompt. The bridge turns the heater off first, which takes a few seconds.
+
+To start the window app from source, run `uv run app.py`.
 
 ### Port
 
@@ -100,18 +124,18 @@ Artisan sends JSON messages to `ws://localhost:8080`.
 
 | Command | Value type | Value range | Description |
 | --- | --- | --- | --- |
-| `getData` | None | None | Returns the latest BT, ET, heater power, and fan speed. |
+| `getData` | None | None | Returns the latest BT, ET, heater power, and fan speed. The `data` field is empty when there is no reading from the last 5 seconds, and leaves out a probe that is broken. |
 | `fanUp` | None | None | Increases fan speed using the device firmware step. |
 | `fanDown` | None | None | Decreases fan speed using the device firmware step. |
 | `setFan` | Integer | 0 to 100 | Sets fan speed to an absolute percentage. |
 | `fanStep` | Integer | Signed delta | Adjusts fan speed by a custom increment, clamped to 0 to 100. |
 | `heaterUp` | None | None | Increases heater power using the device firmware step. |
 | `heaterDown` | None | None | Decreases heater power using the device firmware step. |
-| `setHeater` | Integer | 0 to 100 | Sets heater power to an absolute percentage. |
+| `setHeater` | Integer | 0 to 100 | Sets heater power to an absolute percentage. 0 also turns PID off. |
 | `heaterStep` | Integer | Signed delta | Adjusts heater power by a custom increment, clamped to 0 to 100. |
-| `pidOn` | None | None | Enables roaster PID temperature regulation. |
+| `pidOn` | None | None | Enables roaster PID temperature regulation. Refused while the fan is below 30%. |
 | `pidOff` | None | None | Disables roaster PID temperature regulation. |
-| `setPID` | Float | Value > 0 | Sets the PID target temperature in degrees Celsius. |
+| `setPID` | Float | Above 0, up to 250 | Sets the PID target temperature in degrees Celsius. |
 
 ### Command lifecycle and execution guarantees
 
@@ -139,6 +163,20 @@ uv run ruff check .     # Linter
 uv run ruff format .    # Formatter
 uv run pytest           # Unit tests
 ```
+
+To try the window app without a roaster, run it against a simulated one:
+
+```bash
+uv run python -m tests.fake_roaster
+```
+
+### Releasing
+
+1. Change `__version__` in `src/__init__.py`, and `version` in `pyproject.toml` to match.
+2. Update `packaging/release-notes.md`.
+3. After merging, push a tag such as `v0.1.0`.
+
+GitHub then builds and starts the app on macOS, Windows, and Linux, and drafts a release with the zips. Try the app on a real roaster before you publish the draft.
 
 ### Git pre-commit hook
 
@@ -193,12 +231,15 @@ macOS grants Bluetooth to the app that the bridge runs in, such as Terminal, and
 
 ## Architecture
 
-- [`main.py`](main.py) parses command-line arguments, configures logging, and coordinates task lifecycles.
+- [`main.py`](main.py) runs the bridge in a terminal.
+- [`app.py`](app.py) runs the bridge in a window, and is what the releases contain.
+- [`src/bridge.py`](src/bridge.py) starts and stops the parts below, and turns the heater off at the end.
 - [`src/websocket_server.py`](src/websocket_server.py) runs the WebSocket server and broadcasts telemetry packets.
 - [`src/command_handler.py`](src/command_handler.py) validates client commands, resolves relative steps, and manages retry queues.
 - [`src/ble_client.py`](src/ble_client.py) manages BLE discovery, connections, telemetry callbacks, and idle keepalive tasks.
 - [`src/machine.py`](src/machine.py) encodes TC4-compatible serial commands, decodes telemetry strings, and enforces write pacing.
+- [`packaging/`](packaging) builds, tests, and zips the app.
 
 ## License
 
-This project is licensed under the [MIT License](LICENSE).
+[MIT](LICENSE)

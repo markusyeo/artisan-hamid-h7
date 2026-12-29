@@ -1,33 +1,29 @@
 import argparse
 import asyncio
-import errno
 import logging
+import signal
 import sys
 
-from src.ble_client import BLEClient
-from src.machine import Machine
-from src.websocket_server import WebSocketServer
+from src import __version__
+from src.bridge import DEFAULT_PORT, Bridge, PortInUseError
 
 logger = logging.getLogger(__name__)
 
-PORT = 8080
-DEVICE_NAME_PREFIX = "MATCHBOX"
-
-LOG_LEVELS: dict[str, int] = {
+LOG_LEVELS = {
     "debug": logging.DEBUG,
     "info": logging.INFO,
     "warning": logging.WARNING,
     "error": logging.ERROR,
     "critical": logging.CRITICAL,
-    "none": logging.CRITICAL + 10,
+    "none": logging.CRITICAL + 1,
 }
 
 
 def parse_args() -> argparse.Namespace:
-    """Parse command line arguments."""
     parser = argparse.ArgumentParser(
-        description="Artisan bridge for Hamid H7 and H7s coffee roasters"
+        description="Run the WebSocket bridge between Artisan and the Hamid H7 roaster."
     )
+    parser.add_argument("--version", action="version", version=__version__)
     parser.add_argument(
         "--log-level",
         choices=LOG_LEVELS.keys(),
@@ -37,58 +33,62 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--port",
         type=int,
-        default=PORT,
-        help=f"Port for Artisan to connect to (default {PORT}, which the Artisan settings use)",
+        default=DEFAULT_PORT,
+        help=f"Port for Artisan to connect to (default {DEFAULT_PORT}, which the Artisan"
+        " settings use)",
     )
     return parser.parse_args()
+
+
+def set_up_logging(level: int) -> None:
+    logging.basicConfig(level=level, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
+    if level > logging.DEBUG:
+        # At info level these libraries narrate every socket and scan event.
+        logging.getLogger("websockets").setLevel(max(level, logging.WARNING))
+        logging.getLogger("bleak").setLevel(max(level, logging.WARNING))
+
+
+def stop_on_signals() -> None:
+    """Make Ctrl+C, a closed terminal and a stopped process all turn the heater off first.
+
+    Python 3.10 answers Ctrl+C by cancelling every task at once, which would drop
+    the Bluetooth connection before the heater is off.
+    """
+    loop = asyncio.get_running_loop()
+    main_task = asyncio.current_task()
+    assert main_task is not None
+    cancel = main_task.cancel
+    stopping = False
+
+    def stop(*_: object) -> None:
+        nonlocal stopping
+        if stopping:
+            logger.info("Still stopping. Making sure the heater is off first.")
+            return
+        stopping = True
+        loop.call_soon_threadsafe(cancel)
+
+    for name in ("SIGINT", "SIGTERM", "SIGHUP", "SIGBREAK"):
+        if hasattr(signal, name):  # Each system has only some of them.
+            signal.signal(getattr(signal, name), stop)
 
 
 async def main() -> int:
     """Run the bridge until it is stopped. Returns the process exit code."""
     args = parse_args()
-    logging.basicConfig(
-        level=LOG_LEVELS[args.log_level],
-        format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
-    )
-    if args.log_level != "debug":
-        # At info level these libraries narrate every socket and scan event.
-        logging.getLogger("websockets").setLevel(max(LOG_LEVELS[args.log_level], logging.WARNING))
-        logging.getLogger("bleak").setLevel(max(LOG_LEVELS[args.log_level], logging.WARNING))
+    set_up_logging(LOG_LEVELS[args.log_level])
 
-    ws_server = WebSocketServer(port=args.port)
-    ble_client = BLEClient(Machine(), device_name_prefix=DEVICE_NAME_PREFIX)
-    ws_server.set_ble_client(ble_client)
-
-    # Claim the port before touching Bluetooth, so a second copy of the bridge
-    # exits here instead of competing with the first one for the roaster.
+    stop_on_signals()
     try:
-        await ws_server.start()
-    except OSError as e:
-        if e.errno != errno.EADDRINUSE:
-            raise
-        logger.error(
-            f"Port {args.port} is already in use, most likely by another copy of this bridge."
-            " Stop that one, then start this one again. To see what is using it, run:"
-            f" lsof -nP -iTCP:{args.port} -sTCP:LISTEN"
-        )
+        await Bridge(port=args.port).run()
+    except PortInUseError as e:
+        logger.error(e)
         return 1
-
-    try:
-        await ble_client.run()
-    finally:
-        logger.info("Stopping the bridge.")
-        await ws_server.stop()
-        await ble_client.stop()
-        if ble_client.heater_value > 0:
-            logger.warning(
-                f"The heater was last at {ble_client.heater_value}%. Stopping the bridge does"
-                " not turn it off. Check the roaster."
-            )
     return 0
 
 
 if __name__ == "__main__":
     try:
         sys.exit(asyncio.run(main()))
-    except KeyboardInterrupt:
+    except asyncio.CancelledError:
         logger.info("Bridge stopped.")

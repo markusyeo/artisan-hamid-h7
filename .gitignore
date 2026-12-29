@@ -210,3 +210,6 @@ __marimo__/
 .streamlit/secrets.toml
 # Serena tool cache
 .serena/
+
+# The app build is written by hand
+!packaging/bridge.spec
