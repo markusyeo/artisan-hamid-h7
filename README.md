@@ -1,250 +1,173 @@
 # Artisan bridge for Hamid H7 and H7s coffee roasters
 
-A local bridge connecting the Hamid H7 and H7s coffee roaster to [Artisan](https://github.com/artisan-roaster-scope/artisan). The bridge communicates with the roaster over Bluetooth Low Energy and provides a WebSocket server on `localhost:8080` for Artisan telemetry and control.
+A small app that connects a Hamid H7 or H7s to [Artisan](https://artisan.tools), the free roasting software. Artisan then shows live temperatures, controls the fan and heater, and can follow a roast curve. You don't need any coding.
 
-```
-+-------------------+           +-----------------------+           +-------------------+
-|  Hamid H7 / H7s   |  <--BLE-> |  Artisan BLE Bridge   |  <-WS->   |      Artisan      |
-|  Coffee Roaster   |           |  (localhost:8080)     |           |   Roaster Scope   |
-+-------------------+           +-----------------------+           +-------------------+
-```
+<p><img src="docs/images/roast.png" width="900" alt="Artisan during a roast: the bean temperature follows the template curve, with live readings on the right and fan and heater buttons below"></p>
 
-## Download
+*A roast in Artisan 5, five minutes in. The pictures on this page are real screenshots, taken on Linux with a simulated roaster. Mac and Windows look slightly different. The orange outlines were added.*
 
-Get the app for your computer from the [latest release](https://github.com/markusyeo/artisan-hamid-h7/releases/latest). The zip has the app, the Artisan settings file, and a `READ ME.txt` with three setup steps. You don't need Python or a terminal.
+**[Download the latest version](https://github.com/markusyeo/artisan-hamid-h7/releases/latest)** for Mac, Windows or Linux, then follow the steps below.
 
-The app is a small window that shows whether the roaster and Artisan are connected, the current readings, and a button to turn the heater off. It isn't signed with a paid certificate, so macOS and Windows warn you the first time you open it. `READ ME.txt` explains how to get past that.
+> [!WARNING]
+> This app controls a real heater. Stay with the roaster whenever it is on, and be ready to turn the heater off at the roaster. Do your first try with no beans.
 
-To run the bridge from source instead, follow [Installation](#installation).
+**On this page:** [Set up](#set-up-once) · [Roast](#roast) · [When the heater stays on](#when-the-heater-stays-on) · [Which one do you need?](#which-one-do-you-need) · [Problems](#problems) · [For developers](#for-developers)
 
-## Safety
+## Set up (once)
 
-The bridge controls a real heater, so stay with the roaster whenever it is on.
+You need the roaster, a computer with Bluetooth, and [Artisan](https://artisan.tools/download/) 2.8.4 or later.
 
-- **Stopping the bridge turns the heater off.** It also turns PID off, waits for the roaster to report 0, and tells you if it doesn't. The fan keeps running. This can't work if the bridge crashes, the computer loses power, or you close a terminal window on Windows.
-- **DROP turns PID and the heater off.** The bridge checks that the heater reads 0, and repeats the command once if it doesn't.
-- **Heat 0 also turns PID off.** Otherwise the next PID target from Artisan turns the heater back on.
-- **If Bluetooth drops, the heater stays at its last setting.** The bridge can't reach the roaster to change it, and the firmware has no timeout that we could find. Turn it off at the roaster.
-- **The fan stays at 30% or more while PID is on.** The firmware cuts the heater at a lower fan speed in manual mode, but we found no such check in PID mode. If the roaster reports heat with a slower fan, the bridge turns the heater and PID off.
-- **When the curve ends, the heater stays where it was.** The roaster's PID only adjusts the heater when Artisan sends a new target. The same happens if Artisan closes during a roast. Press DROP before the curve ends, or set the heater yourself.
-- **The roaster can miss the command that turns PID on.** The heater then stays at its manual setting, and the bridge can't tell. After CHARGE, check that the heater follows the curve.
-- **PID targets above 250 °C are refused.** Keep Artisan in Celsius, because the roaster reads every target as Celsius.
-- **Web pages can't connect.** Only programs on your computer can control the roaster.
+### 1. Download the app
 
-The points about the firmware come from reading its code and haven't all been tested on a roaster.
+Open the [latest release](https://github.com/markusyeo/artisan-hamid-h7/releases/latest), scroll down to **Assets**, and click the zip for your computer.
 
-## Features
+| Your computer | File name ends in |
+| --- | --- |
+| Mac with an M1 chip or later | `mac-apple-silicon.zip` |
+| Mac with an Intel chip | `mac-intel.zip` |
+| Windows 10 or 11 | `windows.zip` |
+| Linux | `linux.zip` |
 
-- **Artisan WebSocket server.** Listens on `localhost:8080` and streams live temperature data.
-- **Automatic BLE management.** Scans for `MATCHBOX*` devices, establishes connections, and reconnects with exponential backoff.
-- **Hardware control.** Controls heater power, fan speed, and PID target temperature.
-- **Live telemetry.** Streams Bean Temperature (BT) and Environment Temperature (ET) readings every second.
-- **Connection keepalive.** Sends periodic background writes to prevent roaster idle disconnects.
-- **Honest outages.** Shows missing values in Artisan when readings stop, instead of the last ones.
-- **Safe write pacing.** Paces writes by hardware timestamps to prevent roaster microcontroller buffer overflows.
+Not sure which Mac you have? Choose **Apple menu > About This Mac** and look for "Apple" or "Intel" next to the chip or processor.
 
-## Requirements
+### 2. Open the app
 
-- Python 3.10 or newer (managed automatically by uv).
-- [uv package manager](https://docs.astral.sh/uv/).
-- Hamid H7 or H7s coffee roaster.
-- Bluetooth Low Energy adapter on Windows, macOS, or Linux.
+Your computer warns you the first time, because the app isn't signed with a paid certificate.
 
-## Installation
+- **Mac:** open the zip and move **Hamid H7 Bridge** to your Applications folder. Open it, and click **Done** when macOS says it could not verify the app. Then go to **System Settings > Privacy & Security**, scroll down and click **Open Anyway**. Allow Bluetooth when the app asks.
+- **Windows:** right-click the zip and choose **Extract All**. Open **Hamid H7 Bridge** in the extracted folder. If Windows says it protected your PC, click **More info**, then **Run anyway**.
+- **Linux:** extract the zip and run **Hamid H7 Bridge**. It needs BlueZ, which most desktop systems already have.
 
-1. Install uv by following the [official installation guide](https://docs.astral.sh/uv/getting-started/installation/).
-2. Clone the repository and install all dependencies:
+Turn the roaster on. After a few seconds, the window shows it as **Connected**.
 
-```bash
-git clone https://github.com/markusyeo/artisan-hamid-h7.git
-cd artisan-hamid-h7
-uv sync
-```
+<p><img src="docs/images/bridge-app.png" width="560" alt="The Hamid H7 Bridge window. Roaster: Connected. Artisan: Not connected. Press ON in Artisan."></p>
 
-`uv sync` creates a virtual environment in `.venv` and installs all runtime and development packages automatically.
+### 3. Switch Artisan to Expert mode
 
-## Usage
+In Artisan, choose **Config > Mode > Expert**. Artisan 4 and 5 hide the next menu item in the other modes. If your version has no **Mode** menu, skip this step.
 
-To start the bridge, run:
+<p><img src="docs/images/expert-mode.png" width="500" alt="Artisan's Config menu, with Mode and then Expert highlighted"></p>
 
-```bash
-uv run main.py
-```
+### 4. Load the settings file
 
-When started, the bridge performs the following startup sequence:
+1. If you already use Artisan with another roaster, choose **Help > Save Settings** first, so you can go back.
+2. Choose **Help > Load Settings** and pick `Hamid H7.aset` from the folder you unzipped.
 
-1. Starts the WebSocket server on `localhost:8080`.
-2. Scans for Bluetooth Low Energy devices with names starting with `MATCHBOX`.
-3. Connects to the roaster, discovers GATT characteristics, and subscribes to telemetry notifications.
-4. Broadcasts live temperature readings to connected Artisan clients.
+<p><img src="docs/images/load-settings.png" width="460" alt="Artisan's Help menu, with Load Settings highlighted"></p>
 
-A normal start looks like this:
+Fan and heat sliders appear on the left, and the bottom of the window says "Settings loaded".
 
-```
-... INFO - Ready for Artisan at ws://localhost:8080
-... INFO - Looking for the roaster (MATCHBOX*)...
-... INFO - Connected to MATCHBOX_1234.
-```
+<p><img src="docs/images/settings-loaded.png" width="640" alt="Artisan after loading the settings, with Fan and Heat sliders on the left"></p>
 
-To stop the bridge, press Ctrl+C once and wait for the prompt. The bridge turns the heater off first, which takes a few seconds.
+Keep Artisan in Celsius. The roaster reads every target temperature as Celsius.
 
-To start the window app from source, run `uv run app.py`.
+> [!IMPORTANT]
+> **Used a version before 0.1.2?** Load the new settings file again. With the old one, the heater could turn back on after DROP.
 
-### Port
+## Roast
 
-The bridge uses port 8080, which the included Artisan settings expect. To use another port, start the bridge with `--port` and set the same port in Artisan under **Config** → **Port** → **WebSocket**. In Artisan 5, that menu item only appears after you choose **Config** → **Mode** → **Expert**.
+### 1. Connect
 
-```bash
-uv run main.py --port 8090
-```
+Open the bridge app and wait until it shows the roaster as **Connected**. Then click **ON** in Artisan. The readings appear on the right: **ET** is the air temperature and **BT** is the bean temperature.
 
-### Logging options
+<p><img src="docs/images/connected.png" width="800" alt="Artisan after pressing ON: live readings on the right, fan and heat buttons at the bottom"></p>
 
-To change log verbosity, provide the `--log-level` flag:
+**Check that the temperatures show before you turn on the heat.** The heat buttons can work even when the readings don't.
 
-```bash
-uv run main.py --log-level debug
-```
+Keep the bridge app open while you roast. If you use a laptop, keep the lid open too.
 
-Available levels: `debug`, `info`, `warning`, `error`, `critical`, and `none`. The default level is `info`.
+### 2. Choose a curve, or roast by hand
 
-## Connecting Artisan
+- **To follow a curve,** click **Load** under **TEMPLATE** and pick a roast saved in Artisan. Before Artisan 5, choose **Roast > Background**, then **Load**. The roaster then adjusts its own heater to follow the bean temperature in that curve. You still set the fan yourself.
+- **To roast by hand,** leave the template empty and use the heat buttons throughout. If a curve is already loaded, click **Clear**.
 
-1. Configure Artisan using the [Artisan setup guide](artisan/README.md).
-2. Start the bridge with `uv run main.py`.
-3. Ensure the roaster is powered on and Bluetooth is enabled on your computer.
-4. In Artisan, click **ON** to begin live monitoring. Check that it shows temperatures before you turn on the heat, and preheat with only **ON** pressed.
-5. Set the fan to 30% or more. The bridge refuses PID at a lower fan speed, and says so in its log. Artisan shows no message.
-6. Click **START** just before **CHARGE**, which turns on PID. Artisan sends the curve's targets late by the time between the two.
+<p><img src="docs/images/template.png" width="640" alt="The TEMPLATE panel on Artisan's start screen, with the Load button"></p>
 
-## WebSocket command protocol
+No saved roast yet? Try the [sample curve](artisan/Reference%20Curve%20%28no%20fan%29.alog): open that page and click the **Download raw file** button above the text. It starts with a cold roaster, at 36 °C, so skip the preheating, and it reaches 199 °C after 8 minutes. It's an example, not a recipe for your beans. You can also [draw your own curve](artisan/CURVE_EDIT.md).
 
-Artisan sends JSON messages to `ws://localhost:8080`.
+### 3. Set the fan and preheat
 
-```json
-{"command": "setHeater", "value": 75}
-```
+Use the buttons at the bottom or the sliders on the left.
 
-### Supported commands
+<p><img src="docs/images/controls.png" width="560" alt="Fan and heat buttons at the bottom of the Artisan window, such as Fan 30 and Heat 40"></p>
 
-| Command | Value type | Value range | Description |
-| --- | --- | --- | --- |
-| `getData` | None | None | Returns the latest BT, ET, heater power, and fan speed. The `data` field is empty when there is no reading from the last 5 seconds, and leaves out a probe that is broken. |
-| `fanUp` | None | None | Increases fan speed using the device firmware step. |
-| `fanDown` | None | None | Decreases fan speed using the device firmware step. |
-| `setFan` | Integer | 0 to 100 | Sets fan speed to an absolute percentage. |
-| `fanStep` | Integer | Signed delta | Adjusts fan speed by a custom increment, clamped to 0 to 100. |
-| `heaterUp` | None | None | Increases heater power using the device firmware step. |
-| `heaterDown` | None | None | Decreases heater power using the device firmware step. |
-| `setHeater` | Integer | 0 to 100 | Sets heater power to an absolute percentage. 0 also turns PID off. |
-| `heaterStep` | Integer | Signed delta | Adjusts heater power by a custom increment, clamped to 0 to 100. |
-| `pidOn` | None | None | Enables roaster PID temperature regulation. Refused while the fan is below 30%. |
-| `pidOff` | None | None | Disables roaster PID temperature regulation, which also sets the heater to 0. |
-| `setPID` | Float | Above 0, up to 250 | Sets the PID target temperature in degrees Celsius. |
+- **Set the fan to 30% or more.** The next step needs it. With a slower fan, the app refuses to follow a curve, and only the app's log says so.
+- **Preheat with only ON pressed.** Turn on the heat with the heat buttons, and don't click START yet.
 
-### Command lifecycle and execution guarantees
+### 4. Add the beans
 
-- **Immediate response.** Commands return `{"status": "accepted"}` immediately and execute in the background.
-- **Write pacing.** Hardware writes are spaced at least 1.0 second apart based on previous execution timestamps.
-- **Command supersession.** A new command of a given type cancels any pending write of that same type.
-- **Telemetry echo confirmation.** `setFan`, `setHeater` and `pidOff` commands poll roaster telemetry notifications. If the roaster does not report the requested target within 5.0 seconds, the bridge retries the write once.
-- **Repeated readings.** After `pidOff` or `setHeater` 0, the bridge ignores a `setHeater` value that matches one of the last three heater readings it gave Artisan. The settings files before 0.1.2 made Artisan send such old readings back as commands.
-- **Accumulative stepping.** `fanStep` and `heaterStep` resolve relative to the latest pending target rather than lagging telemetry. Rapid button clicks accumulate accurately without losing intermediate steps.
+Click **START**. A row of buttons appears below the graph. Add the beans and click **CHARGE** straight away. If you wait between the two, the heater follows the curve late by that time.
 
-## Optional firmware patch
+<p><img src="docs/images/charge.png" width="500" alt="The row of buttons below the graph after pressing START: CHARGE, DRY END, FC START, DROP, COOL END and EVENT"></p>
 
-The H7's original firmware rounds each probe reading to whole millivolts, so temperatures move in steps of about 1 °C. The bridge can't recover that detail. [hamid-h7-firmware](https://github.com/markusyeo/hamid-h7-firmware) has a patch that brings the steps down to about 0.25 °C, along with its test results, risks and remaining gaps.
+**If you follow a curve, check that the heater reading changes by itself and BT stays close to the curve.** The roaster can miss the command to start. If it does, the heater stays where you set it, and the app can't tell.
 
-You don't need the patch to use this bridge. It works with either firmware.
+To take over from the curve, click **Heat 0**, wait a few seconds until the heater reads 0, and then set the heat yourself. The other heat buttons only last until the next target from the curve.
 
-## Development
+### 5. Finish
 
-### Running verification tools
+1. Click **DROP** when you release the beans, and **before the curve ends**. DROP turns the heater off.
+2. **Check that the heater reading on the right is 0.** If it isn't, turn the heater off at the roaster. The slider on the left can show an old value for a while.
+3. Let the fan cool the roaster. **COOL END** sets the fan to 100%. When the roaster is cool, click **Fan 0**.
+4. Click **OFF** in Artisan, then **Quit** in the bridge app.
 
-Run the verification suite from the repository root:
+To keep the roast, choose **File > Save**. You can load it as a curve next time.
 
-```bash
-uv run pyrefly check    # Type checking
-uv run ruff check .     # Linter
-uv run ruff format .    # Formatter
-uv run pytest           # Unit tests
-```
+<p><img src="docs/images/drop.png" width="800" alt="Artisan after pressing DROP, with the heater reading 0"></p>
 
-To try the window app without a roaster, run it against a simulated one:
+## When the heater stays on
 
-```bash
-uv run python -m tests.fake_roaster
-```
+These turn the heater off: **DROP**, **Heat 0**, **Turn heater off** in the bridge app, and quitting the bridge app. The fan keeps running.
 
-### Releasing
+In these cases **the heater stays at its last setting**, so act yourself:
 
-1. Change `__version__` in `src/__init__.py`, and `version` in `pyproject.toml` to match. Then run `uv lock`.
-2. Update `packaging/release-notes.md`.
-3. After merging, push a tag such as `v0.1.0`.
+| What happens | What to do |
+| --- | --- |
+| Bluetooth drops | Turn the heater off at the roaster. The app can't reach it |
+| The bridge app crashes, or the computer sleeps or loses power | Turn the heater off at the roaster |
+| The curve ends before you click DROP | Click **DROP**, or set the heat yourself |
+| Artisan closes during a roast | Click **Turn heater off** in the bridge app |
 
-GitHub then builds and starts the app on macOS, Windows, and Linux, and drafts a release with the zips. Try the app on a real roaster before you publish the draft.
+There is no automatic cut-off if the roaster gets too hot. We found none in the roaster's original firmware, and this app doesn't have one.
 
-### Git pre-commit hook
+## Which one do you need?
 
-To enforce code checks before every commit, install the pre-commit hook:
+There are three projects for using an H7 with Artisan. **Today, use this bridge.**
 
-```bash
-uv run pre-commit install
-```
+| | What it does | Can you use it? |
+| --- | --- | --- |
+| **This bridge** | A small app that connects the roaster to Artisan | **Yes**, on Mac, Windows and Linux |
+| **Built-in driver** | Artisan connects to the roaster by itself, with no extra app | **Not yet.** The [code](https://github.com/markusyeo/artisan/tree/hamid-h7-ble-2) has only run with a simulated roaster, and it isn't part of Artisan |
+| **[Firmware patch](https://github.com/markusyeo/hamid-h7-firmware)** | Finer temperature steps: about 0.25 °C instead of 1 °C | **Optional.** It changes the roaster itself, and a failed install may need soldering to fix. Read its [risks and steps](https://github.com/markusyeo/hamid-h7-firmware#use-it) first |
 
-To run all checks manually across the repository:
+The patch doesn't connect the roaster to Artisan, so you still need the bridge. The bridge works with the roaster's original firmware too.
 
-```bash
-uv run pre-commit run --all-files
-```
+### What has been tested
 
-## Troubleshooting
+- **On a real roaster:** the Mac app (Apple silicon), version 0.1.0, on one H7. The firmware patch, on one empty roaster up to 70 °C.
+- **With a simulated roaster:** version 0.1.2, with full roasts in Artisan 5. The 0.1.1 settings file, which has nearly the same content, worked in Artisan 2.8.4 to 5.0.
+- **Not on a real roaster yet:** version 0.1.2, and the Windows, Linux and Intel Mac apps.
 
-### Port 8080 is already in use
+## Problems
 
-Another program has the port, most likely another copy of the bridge. Stop it and start the bridge again. On macOS and Linux, this command shows which program it is:
+**The app can't find the roaster.** Check that the roaster is on and close by, and that Bluetooth is on. Only one program can use the roaster at a time, so disconnect your phone and close other roasting apps. On a Mac, also check that the app is allowed under **System Settings > Privacy & Security > Bluetooth**.
 
-```bash
-lsof -nP -iTCP:8080 -sTCP:LISTEN
-```
+**Artisan shows no temperatures, but the heat buttons work.** Load `Hamid H7.aset` from the newest version again.
 
-### "Ignored a connection that was not a WebSocket client"
+**Artisan has no Load Settings menu item.** Choose **Config > Mode > Expert** first.
 
-This message is harmless. Something other than Artisan, such as a browser tab or a port check, opened the port and closed it again. Earlier versions printed a long `opening handshake failed` traceback for the same event.
+**The heater doesn't follow the curve after CHARGE.** Check that a curve is loaded and the fan is at 30% or more, then read the log in the bridge app. If the app refused, raise the fan and set the heat yourself for this roast.
 
-### macOS is blocking Bluetooth
+**The heater turns back on after DROP.** Turn it off at the roaster, then load the settings file from version 0.1.2 or later. To keep your own Artisan settings, [untick two boxes instead](artisan/README.md#the-heater-turns-back-on-after-drop).
 
-macOS grants Bluetooth to the app that the bridge runs in, such as Terminal, and not to the bridge itself. Allow that app in **System Settings** → **Privacy & Security** → **Bluetooth**, then quit and reopen it.
+**Port 8080 is already in use.** Another copy of the bridge is probably running. Close it and open the app again.
 
-### Roaster not found
+**Something else?** Click **Copy log** in the bridge app and paste it into a [new issue](https://github.com/markusyeo/artisan-hamid-h7/issues/new).
 
-- Ensure the roaster is powered on and within Bluetooth range.
-- Disconnect anything else that uses the roaster. While another program or phone is connected to it, the bridge cannot find it.
-- Confirm Bluetooth is enabled on the host computer.
-- Verify the roaster broadcasts a device name starting with `MATCHBOX`.
+## For developers
 
-### Connection drops frequently
-
-- Check Bluetooth signal strength and remove physical obstructions.
-- Ensure no other application or phone is connected to the roaster.
-- Restart the bridge with `--log-level debug` to inspect reconnection events.
-
-### Commands do not take effect
-
-- Verify the WebSocket telemetry payload reports `"status": "Connected"`.
-- Check bridge terminal logs for hardware write errors or rejection notices.
-- Avoid sending conflicting inputs faster than the 1.0 second hardware pacing window.
-
-## Architecture
-
-- [`main.py`](main.py) runs the bridge in a terminal.
-- [`app.py`](app.py) runs the bridge in a window, and is what the releases contain.
-- [`src/bridge.py`](src/bridge.py) starts and stops the parts below, and turns the heater off at the end.
-- [`src/websocket_server.py`](src/websocket_server.py) runs the WebSocket server and broadcasts telemetry packets.
-- [`src/command_handler.py`](src/command_handler.py) validates client commands, resolves relative steps, and manages retry queues.
-- [`src/ble_client.py`](src/ble_client.py) manages BLE discovery, connections, telemetry callbacks, and idle keepalive tasks.
-- [`src/machine.py`](src/machine.py) encodes TC4-compatible serial commands, decodes telemetry strings, and enforces write pacing.
-- [`packaging/`](packaging) builds, tests, and zips the app.
+- [Developer guide](docs/development.md): running from source, command-line options, the WebSocket commands, tests, releases and code layout.
+- [Artisan files](artisan/README.md): what each settings and curve file is for.
 
 ## License
 

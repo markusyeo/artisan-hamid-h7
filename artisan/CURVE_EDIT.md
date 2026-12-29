@@ -1,63 +1,42 @@
-# Editing reference curves in Artisan
+# Draw your own roast curve
 
-Edit reference temperature profiles in Artisan to guide roasting sessions.
+A curve tells the roaster which bean temperature to reach at each moment. Start from the sample curve, or from any roast you saved, and change it in Artisan's Designer. You don't need the roaster for this.
 
-## Load a reference curve
+The pictures show Artisan 5 on Linux. Mac and Windows look slightly different.
 
-1. In Artisan, select **File** → **Open**.
-2. Select the curve file, such as `Reference Curve (no fan).alog`.
+## 1. Open a curve
 
-![Open curve](images/C1.%20Open%20Curve.png)
+Choose **File > Open** and pick a curve, such as [`Reference Curve (no fan).alog`](Reference%20Curve%20(no%20fan).alog). To download that file, open the link and click **Download raw file** above the text.
 
-## Open the curve designer
+## 2. Open the Designer
 
-Select **Tools** → **Designer** to open the curve editor.
+1. Choose **Tools > Designer**.
 
-![Open Designer](images/C2.%20Open%20Designer.png)
+   <p><img src="../docs/images/curve-designer-menu.png" width="460" alt="Artisan's Tools menu, with Designer highlighted"></p>
 
-## Configure curve channels
+2. Artisan asks how many points (nodes) to use. Keep 10 and click **OK**. Fewer points make a simpler curve.
 
-1. Right-click the graph and select **Config...**.
-2. Apply the channel mappings for your roaster configuration:
+   <p><img src="../docs/images/curve-nodes.png" width="310" alt="The Designer Spline Fit window, set to 10 nodes"></p>
 
-- **Without fan control.** Adjust the Bean Temperature (BT) curve to match the desired PID target profile.
-- **With fan control.** Use Environmental Temperature (ET) values to represent fan speed percentages (for example, 50 °C ET represents 50 percent fan speed at that timestamp).
+## 3. Change the curve
 
-![Configure curve](images/C3.%20Open%20Config.png)
+Drag the points on the **blue line**, which is the bean temperature (BT). Up and down changes the temperature, and left and right changes the time. If a point doesn't move, try again.
 
-## Adjust control points
+<p><img src="../docs/images/curve-drag.png" width="800" alt="Artisan's Designer, with one point of the blue line being dragged"></p>
 
-The designer displays editable control points (nodes) along the curve:
+- **Keep the line rising smoothly.** The thin blue line shows how fast the temperature rises. If it jumps or dips, so does the heater.
+- **Leave the red line (ET) at 0.** The settings files here don't use it. You set the fan yourself while you roast.
+- **To type exact numbers,** right-click the graph and choose **Config**. Change the times and BT values, click **Apply**, then **Close**.
 
-- **Blue line (BT).** Represents the Bean Temperature profile.
-- **Red line (ET).** Represents fan speed percentage when fan control is active.
-- **Vertical adjustments.** Drag control points up or down to modify temperature or fan values.
-- **Timing adjustments.** Drag control points left or right to change when profile adjustments occur.
+<p><img src="../docs/images/curve-config.png" width="380" alt="The Designer Config window, with a time, BT and ET value for each stage of the roast"></p>
 
-![Adjust control points](images/C4.%20Apply%20Curve.png)
+The bridge ignores targets above 250 °C.
 
-## Save the modified curve
+## 4. Save it
 
-1. Select **Tools** → **Designer** to exit edit mode.
+1. Right-click the graph, choose **Exit**, and click **OK**.
+2. Choose **File > Save As** and give the curve a new name.
 
-![Exit Designer](images/C5.%20Deselect.png)
+## 5. Use it
 
-2. Save the curve using one of the following methods:
-   - **Overwrite original.** Select **File** → **Save** to replace the loaded curve file.
-   - **Create new profile.** Select **File** → **Save As** and specify a new profile name.
-
-![Save modified curve](images/C6.%20Save%20As.png)
-
-## Load saved curves during roasting
-
-To display a saved curve as a background reference during roasting:
-
-1. Select **Roast** → **Template**, then **Load**. Before Artisan 5, this was called **Background**.
-2. Select the target `.alog` file.
-3. Start the roast to follow the background profile.
-
-## Roasting tips
-
-- **Profile variations.** Maintain separate curve files for different bean origins, roast degrees, and processing methods.
-- **Milestone nodes.** Place control points at key transition events such as dry end, yellowing, first crack, and drop.
-
+Load the curve under **TEMPLATE** before your next roast, as described in the [main README](../README.md#2-choose-a-curve-or-roast-by-hand). Try a new curve without beans first.
