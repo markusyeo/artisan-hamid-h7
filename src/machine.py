@@ -155,7 +155,8 @@ class Machine:
                 return True
             except Exception as e:
                 logger.error(f"Error sending command: {e}")
-                await asyncio.sleep(2.0)
+                if client.is_connected:
+                    await asyncio.sleep(2.0)
                 return False
 
     async def set_fan(self, client: BleakClient, value: int) -> bool:

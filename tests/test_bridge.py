@@ -1,45 +1,13 @@
 import asyncio
 import json
-import socket
-from collections.abc import AsyncIterator, Callable
 
 import pytest
 from websockets.asyncio.client import connect
 
 from src import command_handler, machine
 from src.bridge import Bridge
-from tests import fake_roaster
+from tests.conftest import eventually
 from tests.fake_roaster import FakeRoaster
-
-
-@pytest.fixture
-def roaster(monkeypatch: pytest.MonkeyPatch) -> FakeRoaster:
-    monkeypatch.setattr(machine, "WRITE_INTERVAL_SECONDS", 0.02)
-    return fake_roaster.install(monkeypatch, interval=0.02)
-
-
-@pytest.fixture
-async def bridge(roaster: FakeRoaster) -> AsyncIterator[Bridge]:
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        port = s.getsockname()[1]
-    bridge = Bridge(port=port)
-    bridge.ws_server.host = "127.0.0.1"
-    task = asyncio.create_task(bridge.run())
-    await asyncio.wait_for(roaster.connected.wait(), 2)
-    await eventually(lambda: bridge.status().has_reading)
-    bridge.task = task  # type: ignore[attr-defined]
-    yield bridge
-    task.cancel()
-    await asyncio.gather(task, return_exceptions=True)
-
-
-async def eventually(condition: Callable[[], bool]) -> None:
-    for _ in range(200):
-        if condition():
-            return
-        await asyncio.sleep(0.01)
-    raise AssertionError("condition never became true")
 
 
 async def stop(bridge: Bridge) -> None:
@@ -67,8 +35,9 @@ async def test_stopping_an_idle_roaster_sends_nothing(bridge: Bridge, roaster: F
     assert roaster.received == []
 
 
+@pytest.mark.parametrize("roaster_misses_pid_off", [False, True])
 async def test_heat_zero_holds_while_artisan_keeps_sending_pid_targets(
-    bridge: Bridge, roaster: FakeRoaster
+    bridge: Bridge, roaster: FakeRoaster, roaster_misses_pid_off: bool
 ) -> None:
     handler = bridge.ws_server.command_handler
     assert handler is not None
@@ -77,11 +46,12 @@ async def test_heat_zero_holds_while_artisan_keeps_sending_pid_targets(
     await handler.process_command("setPID", 180)
     await eventually(lambda: roaster.heater > 0)
 
+    roaster.misses = {"PID,off"} if roaster_misses_pid_off else set()
     await handler.process_command("setHeater", 0)
     for _ in range(10):
         await handler.process_command("setPID", 180)
         await asyncio.sleep(0.03)
-    assert "PID,SV,180" in roaster.received[roaster.received.index("OT1,0") :]
+    assert roaster.received[-1] == "OT1,0"
     assert roaster.heater == 0
 
 

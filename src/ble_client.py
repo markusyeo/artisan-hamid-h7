@@ -56,11 +56,14 @@ class BLEClient:
         self.machine = machine
         self.client: BleakClient | None = None
         self.notification_callback: Callable[[], Awaitable[None]] | None = None
+        self.connected_callback: Callable[[], None] | None = None
         self.reconnection_attempts = 0
         self.connection_event = asyncio.Event()
         self._heartbeat_task: asyncio.Task[None] | None = None
         # Why there is no connection, in words for the person at the roaster.
         self.problem: str | None = None
+        # Whether the connection dropped by itself and is not back yet.
+        self.lost_connection = False
 
     @property
     def status(self) -> BLEStatus:
@@ -87,6 +90,8 @@ class BLEClient:
             logger.error(f"Error in notification handler: {e}")
 
     async def run(self) -> None:
+        """Find the roaster and stay connected to it until cancelled, which disconnects."""
+        self.reconnection_attempts = 0
         searching = False
         while True:
             if self.reconnection_attempts >= MAX_RECONNECTION_ATTEMPTS:
@@ -126,13 +131,16 @@ class BLEClient:
                     f"Attempting to connect to {target_device.name} ({target_device.address})"
                 )
 
-                def handle_disconnect(_: BleakClient) -> None:
+                def handle_disconnect(dropped: BleakClient) -> None:
+                    if self.client is not dropped:
+                        return  # An earlier connection that was slow to close.
                     self.connection_event.set()
                     self.reconnection_attempts += 1
                     if self._heartbeat_task and not self._heartbeat_task.done():
                         self._heartbeat_task.cancel()
                         self._heartbeat_task = None
 
+                client: BleakClient | None = None
                 try:
                     self.connection_event.clear()
 
@@ -158,8 +166,12 @@ class BLEClient:
                         self.machine.last_telemetry_time = time.time()
                         self._heartbeat_task = asyncio.create_task(self._send_heartbeat())
                         self.problem = None
+                        self.lost_connection = False
                         logger.info(f"Connected to {target_device.name}.")
+                        if self.connected_callback:
+                            self.connected_callback()
                         await self.connection_event.wait()
+                        self.lost_connection = True
                         self.problem = "Lost the connection to the roaster. Reconnecting..."
                         if self.heater_value > 0:
                             self.problem += (
@@ -176,7 +188,8 @@ class BLEClient:
                     logger.error(f"Unexpected error during BLE interaction: {e}", exc_info=True)
                     self.reconnection_attempts += 1
                 finally:
-                    self.client = None
+                    if self.client is client:
+                        self.client = None
                     if self._heartbeat_task and not self._heartbeat_task.done():
                         self._heartbeat_task.cancel()
                         self._heartbeat_task = None
@@ -195,6 +208,12 @@ class BLEClient:
                 BASE_RECONNECTION_DELAY_SECONDS * (1.5 ** min(self.reconnection_attempts, 10)),
             )
             await asyncio.sleep(backoff_delay)
+
+    def forget_connection(self) -> None:
+        """Start clean after run() was cancelled, even if Bluetooth is still closing it."""
+        self.client = None
+        self.problem = None
+        self.lost_connection = False
 
     async def stop(self) -> None:
         if self._heartbeat_task and not self._heartbeat_task.done():
@@ -261,12 +280,13 @@ class BLEClient:
     async def turn_heater_off(self) -> bool:
         """Turn the heater off and wait for the roaster to report it. The fan keeps running."""
         for _ in range(HEATER_OFF_ATTEMPTS):
-            if self.client is None or not self.client.is_connected:
+            client = self.client
+            if client is None or not client.is_connected:
                 return False
-            if not await self.machine.heater_off(self.client):
+            if not await self.machine.heater_off(client):
                 continue
             sent_at = time.time()
-            while time.time() - sent_at < HEATER_OFF_CONFIRM_SECONDS:
+            while client.is_connected and time.time() - sent_at < HEATER_OFF_CONFIRM_SECONDS:
                 if self.machine.last_reading_time > sent_at and self.heater_value == 0:
                     return True
                 await asyncio.sleep(0.1)
