@@ -14,6 +14,13 @@ logger = logging.getLogger(__name__)
 # command cancelled mid-flight can never let its successor fire early.
 WRITE_INTERVAL_SECONDS = 1.0
 
+# The roaster reports about once per second. Older readings no longer describe it.
+FRESH_TELEMETRY_SECONDS = 5.0
+
+# Outside this range a probe is broken or unplugged. The firmware reports an open
+# probe as roughly 4000 and a shorted one as roughly -260, without flagging either.
+PLAUSIBLE_CELSIUS = (-30.0, 400.0)
+
 
 class SerialCommands:
     """Serial command string templates for machine communication."""
@@ -41,6 +48,10 @@ class Machine:
         self.fan_value: int = 0
         self.last_command_time: float = 0.0
         self.last_telemetry_time: float = 0.0
+        self.last_reading_time: float = 0.0
+        # The roaster does not report whether PID is on, so this only knows what
+        # this bridge sent. None means nothing has been sent yet.
+        self.pid_on_sent: bool | None = None
         self.command_lock = asyncio.Lock()
 
     async def discover_characteristics(self, client: BleakClient) -> bool:
@@ -76,10 +87,18 @@ class Machine:
                 return False
         return False
 
+    @property
+    def has_fresh_reading(self) -> bool:
+        return time.time() - self.last_reading_time < FRESH_TELEMETRY_SECONDS
+
     def decode_message(self, data: bytes | bytearray) -> bool:
         """Decode incoming telemetry notification data into machine state fields."""
         try:
             data_str = data.decode("utf-8").strip().replace("\x00", "").strip()
+            if data_str[-1:] not in (";", "]"):
+                # A Bluetooth link with a small packet size cuts the end off, which
+                # would turn a fan value of 75 into 7.
+                raise ValueError("incomplete reading")
             parsed_data = data_str[1:-1]
             environment_temp_str, bean_temp_str, heater_value_str, fan_value_str = (
                 parsed_data.split(",")
@@ -88,7 +107,7 @@ class Machine:
             self.environment_temperature = float(environment_temp_str)
             self.heater_value = int(heater_value_str)
             self.fan_value = int(fan_value_str)
-            self.last_telemetry_time = time.time()
+            self.last_telemetry_time = self.last_reading_time = time.time()
             return True
         except Exception as e:
             logger.error(f"Error decoding message: {e}, Data: {data!r}")
@@ -148,10 +167,25 @@ class Machine:
         return await self.send_command(client, SerialCommands.PID_VAL.format(n=floor(value)))
 
     async def pid_on(self, client: BleakClient) -> bool:
+        # Recorded before the write because a write that reports failure may still
+        # have reached the roaster, and assuming PID is on is the cautious side.
+        self.pid_on_sent = True
         return await self.send_command(client, SerialCommands.PID_ON)
 
     async def pid_off(self, client: BleakClient) -> bool:
-        return await self.send_command(client, SerialCommands.PID_OFF)
+        sent = await self.send_command(client, SerialCommands.PID_OFF)
+        if sent:
+            self.pid_on_sent = False
+        return sent
+
+    async def heater_off(self, client: BleakClient) -> bool:
+        """Turn PID off, then set the heater to 0.
+
+        While PID is on, the next PID target overwrites a heater value of 0, and
+        Artisan sends a new target every second.
+        """
+        pid_is_off = await self.pid_off(client)
+        return await self.set_heater(client, 0) and pid_is_off
 
     def get_bean_temperature(self) -> float:
         return self.bean_temperature

@@ -5,6 +5,8 @@ import sys
 import pytest
 
 import main
+from src.ble_client import BLEClient
+from src.websocket_server import WebSocketServer
 
 
 async def test_port_in_use_exits_without_touching_bluetooth(
@@ -17,8 +19,9 @@ async def test_port_in_use_exits_without_touching_bluetooth(
         raise AssertionError("Bluetooth started although the port was taken")
 
     monkeypatch.setattr(sys, "argv", ["main.py"])
-    monkeypatch.setattr(main.WebSocketServer, "start", port_taken)
-    monkeypatch.setattr(main.BLEClient, "run", must_not_scan)
+    monkeypatch.setattr(main, "stop_on_signals", lambda: None)
+    monkeypatch.setattr(WebSocketServer, "start", port_taken)
+    monkeypatch.setattr(BLEClient, "run", must_not_scan)
 
     assert await main.main() == 1
     errors = [r for r in caplog.records if r.levelno >= logging.ERROR]

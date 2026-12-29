@@ -16,6 +16,8 @@ class FakeBLEClient:
         self.environment_temperature = 25.5
         self.heater_value = 0
         self.fan_value = 0
+        self.has_fresh_reading = True
+        self.pid_on_sent: bool | None = None
         self.calls: list[tuple[Any, ...]] = []
         self.send_result = True
         self.echo = echo
@@ -30,6 +32,8 @@ class FakeBLEClient:
                 self.fan_value = args[0]
             elif method_name == "set_heater":
                 self.heater_value = args[0]
+            elif method_name == "heater_off":
+                self.heater_value = 0
         return self.send_result
 
 
@@ -43,13 +47,96 @@ async def drain(handler: CommandHandler) -> None:
         await asyncio.gather(*handler._pending_commands.values(), return_exceptions=True)
 
 
-async def test_get_data_works_even_when_disconnected() -> None:
-    handler, fake = make_handler()
-    fake.status = "Disconnected"
+async def test_get_data_returns_the_latest_reading() -> None:
+    handler, _ = make_handler()
     response = await handler.process_command("getData")
     assert response["status"] == "success"
-    assert response["data"]["BT"] == "100.20"
-    assert response["data"]["ET"] == "25.50"
+    assert response["data"] == {"BT": "100.20", "ET": "25.50", "heater": 0, "fan": 0}
+
+
+async def test_get_data_has_an_empty_data_field_during_an_outage() -> None:
+    """Artisan freezes its last values if the field is missing, and blanks them if it is empty."""
+    handler, fake = make_handler()
+    fake.status = "Disconnected"
+    fake.has_fresh_reading = False
+    assert (await handler.process_command("getData"))["data"] == {}
+
+
+async def test_get_data_leaves_out_a_broken_probe() -> None:
+    handler, fake = make_handler()
+    fake.bean_temperature = -263.0
+    assert (await handler.process_command("getData"))["data"] == {
+        "ET": "25.50",
+        "heater": 0,
+        "fan": 0,
+    }
+
+
+async def test_heater_zero_also_turns_pid_off_and_drops_waiting_heat_commands() -> None:
+    handler, fake = make_handler()
+    fake.fan_value = 60
+    fake.heater_value = 70
+    fake.send_delay = 0.05
+    await handler.process_command("pidOn")
+    await handler.process_command("setPID", 180)
+    response = await handler.process_command("setHeater", 0)
+    assert response["status"] == "accepted"
+    await drain(handler)
+    assert fake.calls == [("heater_off",)]
+    assert fake.heater_value == 0
+
+
+async def test_heater_stepped_to_zero_also_turns_pid_off() -> None:
+    handler, fake = make_handler()
+    fake.heater_value = 1
+    await handler.process_command("heaterStep", -1)
+    await drain(handler)
+    assert fake.calls == [("heater_off",)]
+
+
+@pytest.mark.parametrize("command", [("pidOn", None), ("setPID", 180)])
+async def test_pid_needs_airflow(command: tuple[str, Any]) -> None:
+    handler, fake = make_handler()
+    fake.fan_value = 29
+    assert "fan at 30%" in (await handler.process_command(*command))["message"]
+    fake.fan_value = 30
+    assert (await handler.process_command(*command))["status"] == "accepted"
+    await drain(handler)
+
+
+@pytest.mark.parametrize("command", [("setFan", 29), ("fanStep", -5), ("fanDown", None)])
+async def test_fan_stays_up_while_pid_is_on(command: tuple[str, Any]) -> None:
+    handler, fake = make_handler()
+    fake.fan_value = 31
+    fake.pid_on_sent = True
+    assert "must stay at 30%" in (await handler.process_command(*command))["message"]
+    fake.pid_on_sent = False
+    assert (await handler.process_command(*command))["status"] == "accepted"
+    await drain(handler)
+
+
+async def test_pid_waiting_to_be_sent_counts_as_on() -> None:
+    handler, fake = make_handler()
+    fake.fan_value = 50
+    fake.send_delay = 0.05
+    await handler.process_command("pidOn")
+    assert (await handler.process_command("setFan", 0))["status"] == "error"
+    await drain(handler)
+
+
+async def test_no_stepping_without_a_recent_reading() -> None:
+    handler, fake = make_handler()
+    fake.has_fresh_reading = False
+    assert (await handler.process_command("fanStep", 1))["status"] == "error"
+    assert fake.calls == []
+
+
+async def test_nothing_but_readings_once_stopping() -> None:
+    handler, fake = make_handler()
+    handler.accepting_commands = False
+    assert (await handler.process_command("setHeater", 50))["status"] == "error"
+    assert (await handler.process_command("getData"))["status"] == "success"
+    assert fake.calls == []
 
 
 async def test_write_command_rejected_when_disconnected() -> None:
@@ -74,7 +161,7 @@ async def test_value_command_requires_value() -> None:
 
 @pytest.mark.parametrize(
     ("command", "value"),
-    [("setFan", 150), ("setFan", -1), ("setHeater", 101), ("setPID", 0)],
+    [("setFan", 150), ("setFan", -1), ("setHeater", 101), ("setPID", 0), ("setPID", 356)],
 )
 async def test_out_of_range_value_rejected_before_accepting(command: str, value: int) -> None:
     handler, fake = make_handler()
@@ -103,6 +190,7 @@ async def test_unconfirmed_command_is_retried(monkeypatch: pytest.MonkeyPatch) -
 
 async def test_simple_command_not_retried_when_send_succeeds() -> None:
     handler, fake = make_handler()
+    fake.fan_value = 50
     response = await handler.process_command("pidOn")
     assert response["status"] == "accepted"
     await drain(handler)

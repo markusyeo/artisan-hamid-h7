@@ -2,11 +2,15 @@ import asyncio
 import contextlib
 import json
 import logging
+import socket
+from http import HTTPStatus
 from typing import Any
+from urllib.parse import urlsplit
 
 import websockets
 from websockets.asyncio.server import Server, ServerConnection
 from websockets.exceptions import ConnectionClosed
+from websockets.http11 import Request, Response
 
 from src.ble_client import BLEClient
 from src.command_handler import CommandHandler
@@ -27,6 +31,19 @@ def summarize_failed_handshake(record: logging.LogRecord) -> bool:
         record.levelno = logging.INFO
         record.levelname = logging.getLevelName(logging.INFO)
     return True
+
+
+def is_local_origin(origin: str | None) -> bool:
+    """Tell programs on this computer apart from web pages.
+
+    Browsers let any page open a WebSocket to localhost, and always say which site
+    the page came from. Without this check, a web page could turn the heater on.
+    Artisan names this computer as its origin.
+    """
+    if origin is None:
+        return True
+    host = urlsplit(origin).hostname
+    return host in ("localhost", "127.0.0.1", "::1", socket.gethostname().lower())
 
 
 class WebSocketServer:
@@ -69,6 +86,13 @@ class WebSocketServer:
         tasks = [client.send(message) for client in self.connected_clients]
         await asyncio.gather(*tasks, return_exceptions=True)
         logger.debug(f"Broadcasted message to {len(self.connected_clients)} clients.")
+
+    def refuse_web_pages(self, connection: ServerConnection, request: Request) -> Response | None:
+        origin = request.headers.get("Origin")
+        if is_local_origin(origin):
+            return None
+        logger.warning(f"Refused a connection from the web page {origin}.")
+        return connection.respond(HTTPStatus.FORBIDDEN, "Web pages cannot control the roaster.\n")
 
     async def handler(self, websocket: ServerConnection) -> None:
         self.connected_clients.add(websocket)
@@ -133,12 +157,19 @@ class WebSocketServer:
     async def start(self) -> None:
         """Bind the port and serve in the background. Raises OSError if the port is taken."""
         logging.getLogger("websockets.server").addFilter(summarize_failed_handshake)
-        self.server = await websockets.serve(self.handler, self.host, self.port)
+        self.server = await websockets.serve(
+            self.handler, self.host, self.port, process_request=self.refuse_web_pages
+        )
         logger.info(f"Ready for Artisan at ws://{self.host}:{self.port}")
 
-    async def stop(self) -> None:
+    async def refuse_commands(self) -> None:
+        """Drop waiting commands and refuse new ones. Readings keep flowing."""
         if self.command_handler:
+            self.command_handler.accepting_commands = False
             await self.command_handler.cleanup_pending_commands()
+
+    async def stop(self) -> None:
+        await self.refuse_commands()
 
         if self.server:
             self.server.close()

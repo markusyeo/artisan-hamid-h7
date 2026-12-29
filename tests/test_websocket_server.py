@@ -5,7 +5,9 @@ import socket
 from collections.abc import AsyncIterator
 
 import pytest
+from websockets import Origin
 from websockets.asyncio.client import connect
+from websockets.exceptions import InvalidStatus
 
 from src.ble_client import BLEClient
 from src.machine import Machine
@@ -48,7 +50,31 @@ async def test_port_probe_logs_one_line_and_server_keeps_working(
 
     async with connect(f"ws://127.0.0.1:{server.port}/WebSocket") as client:
         await client.send('{"command": "getData", "id": 1}')
-        assert json.loads(await client.recv())["status"] == "success"
+        assert json.loads(await client.recv())["data"] == {}
+
+
+@pytest.mark.parametrize(
+    "origin",
+    [
+        None,
+        f"http://{socket.gethostname()}",  # Artisan 3 and later
+        "http://127.0.0.1:8080",  # Earlier Artisan versions
+        "http://localhost:3000",
+    ],
+)
+async def test_programs_on_this_computer_may_connect(
+    server: WebSocketServer, origin: Origin | None
+) -> None:
+    async with connect(f"ws://127.0.0.1:{server.port}/WebSocket", origin=origin) as client:
+        await client.send('{"command": "getData", "id": 1}')
+        assert json.loads(await client.recv())["id"] == 1
+
+
+@pytest.mark.parametrize("origin", ["https://example.com", "http://localhost.example.com", "null"])
+async def test_web_pages_may_not_connect(server: WebSocketServer, origin: Origin) -> None:
+    with pytest.raises(InvalidStatus) as refused:
+        await connect(f"ws://127.0.0.1:{server.port}/WebSocket", origin=origin)
+    assert refused.value.response.status_code == 403
 
 
 async def test_abrupt_client_disconnect_is_not_an_error(

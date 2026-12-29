@@ -11,6 +11,17 @@ def test_decode_valid_message() -> None:
     assert machine.last_telemetry_time > 0
 
 
+def test_decode_rejects_a_reading_cut_short() -> None:
+    """A 20-byte Bluetooth packet would otherwise turn a fan value of 75 into 7."""
+    machine = Machine()
+    full = b"#190.50,200.20,50,75;\n"
+    assert machine.decode_message(full[:20]) is False
+    assert machine.has_fresh_reading is False
+    assert machine.decode_message(full) is True
+    assert machine.has_fresh_reading is True
+    assert machine.fan_value == 75
+
+
 def test_decode_message_with_nul_padding() -> None:
     machine = Machine()
     assert machine.decode_message(b"[25.5,100.2,50,75]\x00\x00") is True
