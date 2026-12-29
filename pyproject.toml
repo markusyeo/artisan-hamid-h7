@@ -1,6 +1,6 @@
 [project]
 name = "artisan-hamid-h7"
-version = "0.1.2"
+version = "0.1.3"
 description = "WebSocket-to-BLE bridge connecting Artisan to Hamid H7 and H7s coffee roasters"
 readme = "README.md"
 requires-python = ">=3.10"
