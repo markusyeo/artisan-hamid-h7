@@ -1,9 +1,7 @@
 """Print the GATT table of the roaster.
 
 Connects to the first BLE device whose name starts with MATCHBOX and prints
-its advertised services and every characteristic with its properties. Used to
-identify the exact service and characteristic UUIDs in the native Artisan Hamid
-driver (artisanlib.hamid), which otherwise must test candidate UART services.
+its advertised services and every characteristic with its properties.
 
 To inspect the GATT table, power on the roaster, stop the bridge, and run:
 

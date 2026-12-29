@@ -4,13 +4,14 @@ Configure Artisan to communicate with Hamid H7 and H7s coffee roasters through t
 
 ## Initial setup
 
-Complete the following steps to configure Artisan:
+Complete the following steps to configure Artisan. The screenshots show an earlier version, so Artisan 5 looks different.
 
 ### 1. Load settings
 
 1. Open Artisan.
-2. Select **Help** → **Load Settings**.
-3. Choose `hamid-h7 (no fan).aset` from this directory.
+2. In Artisan 5, select **Config** → **Mode** → **Expert**. The other modes hide **Load Settings** and **Save Settings**.
+3. Select **Help** → **Load Settings**.
+4. Choose `hamid-h7 (no fan).aset` from this directory.
 
 ![Load Settings](images/0.%20Load%20Settings.png)
 
@@ -22,7 +23,7 @@ Loading the settings applies the Hamid H7 device configuration and preconfigured
 
 ### 3. Set background curve
 
-1. Select **Roast** → **Background**.
+1. Select **Roast** → **Template**. Before Artisan 5, this was called **Background**.
 2. Select `Reference Curve (no fan).alog`.
 3. Artisan displays the reference roasting curve in the main chart area.
 
@@ -31,12 +32,14 @@ Loading the settings applies the Hamid H7 device configuration and preconfigured
 ### 4. Start monitoring
 
 1. Open the Hamid H7 Bridge app, or run `uv run main.py` in the project root.
-2. Click **ON** or press **Space** to start monitoring.
+2. Click **ON** to start monitoring.
 3. Artisan connects to the Hamid H7 roaster through the WebSocket bridge.
 
 ![Start Monitoring](images/3.%20Start%20Monitoring.png)
 
 ### 5. Begin roasting
+
+Set the fan to 30% or more, because **CHARGE** turns on PID and the bridge refuses PID at a lower fan speed. Artisan shows no message when that happens, but the bridge's log does.
 
 Click **START** to begin logging the roast. The interface displays real-time temperature telemetry and provides heater controls.
 
@@ -57,21 +60,16 @@ Click **START** to begin logging the roast. The interface displays real-time tem
 - **Startup sequence.** Start the WebSocket server before initiating monitoring in Artisan.
 - **Background curve guidance.** Background curves are optional and provide visual guidance during a roast. To edit curves, follow [CURVE_EDIT.md](CURVE_EDIT.md).
 
-## Native BLE support in Artisan
+## Native support in Artisan
 
-The Artisan fork on branch `hamid-h7-machine` at <https://github.com/markusyeo/artisan> contains a native Bluetooth Low Energy driver in `src/artisanlib/hamid.py` under device IDs 208 and 209. This driver connects Artisan directly to the roaster without requiring a standalone bridge process.
-
-- **Driver location.** In the fork, the roaster appears under **Config** → **Machines** → **Hamid H7 H7s Bluetooth**, backed by `src/includes/Machines/Hamid/H7_H7s_Bluetooth.aset`.
-- **Command support.** The driver implements TC4 serial commands `IO3,n`, `OT1,n`, and `PID,SV,n`, telemetry parsing, 1-second write pacing, command supersession, and idle keepalive messages.
-- **GATT UUID discovery.** The driver rotates through candidate BLE UART service UUIDs. To determine the exact UUID, keep the roaster powered on, stop the WebSocket bridge, and run `uv run scripts/scan_ble_uuids.py`. Update `CANDIDATE_SERVICE_UUIDS` in `hamid.py` with the discovered UUID before submitting a pull request to `artisan-roaster-scope/artisan`.
-- **Machine preset.** When using the WebSocket bridge instead of the fork, load the machine configuration file from [`machines/Hamid/H7_H7s.aset`](machines/Hamid/H7_H7s.aset). This file contains only machine-relevant settings without altering display and color preferences.
+A driver that connects Artisan to the H7 directly, without this bridge, is being tested. It isn't part of Artisan yet, so use the bridge for now.
 
 ## Troubleshooting
 
 If connection or monitoring issues occur, verify the following items:
 
 1. The WebSocket server is running and connected to the Hamid H7 roaster.
-2. The correct settings file is loaded in Artisan.
+2. The correct settings file is loaded in Artisan. If the heater buttons work but Artisan shows no temperatures, load the file from version 0.1.1 or later.
 3. The Hamid H7 roaster is powered on with Bluetooth enabled.
 4. For additional diagnostics, consult [README.md](../README.md).
 

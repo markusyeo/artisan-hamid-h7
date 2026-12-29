@@ -89,7 +89,7 @@ To start the window app from source, run `uv run app.py`.
 
 ### Port
 
-The bridge uses port 8080, which the included Artisan settings expect. To use another port, start the bridge with `--port` and set the same port in Artisan under **Config** → **Port** → **WebSocket**:
+The bridge uses port 8080, which the included Artisan settings expect. To use another port, start the bridge with `--port` and set the same port in Artisan under **Config** → **Port** → **WebSocket**. In Artisan 5, that menu item only appears after you choose **Config** → **Mode** → **Expert**.
 
 ```bash
 uv run main.py --port 8090
@@ -110,7 +110,8 @@ Available levels: `debug`, `info`, `warning`, `error`, `critical`, and `none`. T
 1. Configure Artisan using the [Artisan setup guide](artisan/README.md).
 2. Start the bridge with `uv run main.py`.
 3. Ensure the roaster is powered on and Bluetooth is enabled on your computer.
-4. In Artisan, click **ON** or press **Space** to begin live monitoring.
+4. In Artisan, click **ON** to begin live monitoring. Check that it shows temperatures before you turn on the heat.
+5. Set the fan to 30% or more before you click **CHARGE**, which turns on PID. The bridge refuses PID at a lower fan speed, and says so in its log. Artisan shows no message.
 
 ## WebSocket command protocol
 
