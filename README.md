@@ -238,10 +238,6 @@ macOS grants Bluetooth to the app that the bridge runs in, such as Terminal, and
 - [`src/command_handler.py`](src/command_handler.py) validates client commands, resolves relative steps, and manages retry queues.
 - [`src/ble_client.py`](src/ble_client.py) manages BLE discovery, connections, telemetry callbacks, and idle keepalive tasks.
 - [`src/machine.py`](src/machine.py) encodes TC4-compatible serial commands, decodes telemetry strings, and enforces write pacing.
-
-## License
-
-This project is licensed under the [MIT License](LICENSE).
 - [`packaging/`](packaging) builds, tests, and zips the app.
 
 ## License
