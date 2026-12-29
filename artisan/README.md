@@ -1,6 +1,8 @@
 # Artisan setup for Hamid H7 and H7s roasters
 
-Configure Artisan to communicate with Hamid H7 and H7s coffee roasters through the WebSocket bridge.
+Configure Artisan to communicate with Hamid H7 and H7s coffee roasters through the WebSocket bridge. You need Artisan 2.8.4 or later.
+
+**If you loaded a settings file from before version 0.1.2, load the new one.** With the old files, the heater could turn back on after DROP. To keep your own settings instead, see [Troubleshooting](#the-heater-turns-back-on-after-drop).
 
 ## Initial setup
 
@@ -39,9 +41,10 @@ Loading the settings applies the Hamid H7 device configuration and preconfigured
 
 ### 5. Begin roasting
 
-Set the fan to 30% or more, because **CHARGE** turns on PID and the bridge refuses PID at a lower fan speed. Artisan shows no message when that happens, but the bridge's log does.
-
-Click **START** to begin logging the roast. The interface displays real-time temperature telemetry and provides heater controls.
+1. Preheat with only **ON** pressed. The heater buttons already work.
+2. Set the fan to 30% or more, because **CHARGE** turns on PID and the bridge refuses PID at a lower fan speed. Artisan shows no message when that happens, but the bridge's log does.
+3. Click **START** just before you add the beans, then **CHARGE**. Artisan sends the curve's PID targets late by the time between the two, and sends none until that time has passed.
+4. Click **DROP** when you release the beans. It turns PID and the heater off. Check that the heater reads 0.
 
 ![Charge after clicking start](images/4.%20Charge%20after%20clicking%20start.png)
 
@@ -69,7 +72,16 @@ A driver that connects Artisan to the H7 directly, without this bridge, is being
 If connection or monitoring issues occur, verify the following items:
 
 1. The WebSocket server is running and connected to the Hamid H7 roaster.
-2. The correct settings file is loaded in Artisan. If the heater buttons work but Artisan shows no temperatures, load the file from version 0.1.1 or later.
+2. The correct settings file is loaded in Artisan. If the heater buttons work but Artisan shows no temperatures, load the file from the newest version.
 3. The Hamid H7 roaster is powered on with Bluetooth enabled.
 4. For additional diagnostics, consult [README.md](../README.md).
+
+### The heater turns back on after DROP
+
+The settings files before version 0.1.2 made Artisan send the roaster's heater readings back to it as commands. Load the new settings file, or fix your own settings:
+
+1. In Artisan 4 or 5, select **Config** → **Mode** → **Expert**.
+2. Select **Config** → **Events** → **Quantifiers**, and untick **Action** for Fan and Heat.
+
+If you use Artisan's own PID with another roaster, load the new file instead. It also stops that PID at DROP.
 

@@ -28,7 +28,8 @@ Linux
 
 2. SET UP ARTISAN (ONCE)
 
-Get Artisan from https://artisan-scope.org if you do not have it.
+Get Artisan from https://artisan-scope.org if you do not have it. Version 2.8.4
+or later works.
 
 In Artisan 5, first choose Config > Mode > Expert. Artisan hides the next two
 menu items in its other modes.
@@ -37,8 +38,8 @@ Choose Help > Load Settings and pick "Hamid H7.aset" from this folder. If you
 already use Artisan with another roaster, choose Help > Save Settings first, so
 you can go back.
 
-If you used version 0.1.0 of this app, load the new file again. The old one
-could leave Artisan without any readings.
+IF YOU USED AN EARLIER VERSION OF THIS APP, LOAD THE NEW FILE AGAIN. With the
+old file, the heater could turn back on after DROP.
 
 Keep Artisan in Celsius. In Fahrenheit, it sends PID targets the roaster
 misreads.
@@ -52,9 +53,15 @@ click ON in Artisan. Keep the window open while you roast.
 Check that Artisan shows temperatures before you turn on the heat. The heater
 buttons can work even when the readings do not.
 
+Preheat with only ON pressed. Click START just before you add the beans, then
+CHARGE. Artisan sends the curve's temperatures late by the time between the two.
+
 Set the fan to 30% or more before you click CHARGE. CHARGE turns on the
 roaster's PID, and the app refuses that at a lower fan speed. Artisan shows no
 message when that happens, but the log in the app's window does.
+
+After CHARGE, check that the heater follows the curve. After DROP, check that it
+reads 0.
 
 
 GOOD TO KNOW
@@ -62,6 +69,9 @@ GOOD TO KNOW
 - Quitting the app turns the heater off. The fan keeps running.
 - If Bluetooth drops, the heater stays at its last setting and the app cannot
   change it. Turn it off at the roaster.
+- When the curve ends, or if Artisan closes during a roast, the heater stays
+  where it was. Press DROP before that, or set the heater yourself.
+- If the roaster heats with the fan below 30%, the app turns the heater off.
 - Only one program can use the roaster at a time. If the app cannot find it,
   disconnect your phone and close other roasting apps.
 - If port 8080 is taken, another copy of the app is probably running.
