@@ -14,6 +14,21 @@ from src.command_handler import CommandHandler
 logger = logging.getLogger(__name__)
 
 
+def summarize_failed_handshake(record: logging.LogRecord) -> bool:
+    """Shrink the traceback websockets logs for a failed handshake to one line.
+
+    Any program that opens the port without speaking WebSocket triggers one: a
+    port check, a browser tab, a script waiting for the bridge to come up. The
+    server drops that connection and keeps serving. Debug level keeps the traceback.
+    """
+    if record.msg == "opening handshake failed" and not logger.isEnabledFor(logging.DEBUG):
+        record.msg = "Ignored a connection that was not a WebSocket client. This is harmless."
+        record.exc_info = None
+        record.levelno = logging.INFO
+        record.levelname = logging.getLevelName(logging.INFO)
+    return True
+
+
 class WebSocketServer:
     """WebSocket server bridging clients to the roaster BLE interface."""
 
@@ -57,18 +72,16 @@ class WebSocketServer:
 
     async def handler(self, websocket: ServerConnection) -> None:
         self.connected_clients.add(websocket)
-        logger.debug(
-            f"Client connected: {websocket.remote_address}."
-            f" Total clients: {len(self.connected_clients)}"
-        )
+        logger.info(f"Artisan connected. Open connections: {len(self.connected_clients)}")
         try:
             await self.consumer_handler(websocket)
+        except ConnectionClosed as e:
+            # Artisan can drop the socket without a closing handshake, for
+            # example when it quits. That is an ordinary disconnect.
+            logger.debug(f"Client {websocket.remote_address} closed without a handshake: {e}")
         finally:
             self.connected_clients.remove(websocket)
-            logger.debug(
-                f"Client disconnected: {websocket.remote_address}."
-                f" Total clients: {len(self.connected_clients)}"
-            )
+            logger.info(f"Artisan disconnected. Open connections: {len(self.connected_clients)}")
 
     async def consumer_handler(self, websocket: ServerConnection) -> None:
         async for message in websocket:
@@ -90,6 +103,8 @@ class WebSocketServer:
             except json.JSONDecodeError:
                 logger.error("Invalid JSON received from client.")
                 await websocket.send(json.dumps({"status": "error", "message": "Invalid JSON"}))
+            except ConnectionClosed:
+                raise
             except Exception as e:
                 logger.error(f"Error processing message: {e}")
                 with contextlib.suppress(ConnectionClosed):
@@ -116,10 +131,10 @@ class WebSocketServer:
         await websocket.send(json.dumps(response))
 
     async def start(self) -> None:
-        async with websockets.serve(self.handler, self.host, self.port) as server:
-            self.server = server
-            logger.info(f"WebSocket server started on {self.host}:{self.port}")
-            await asyncio.Future()
+        """Bind the port and serve in the background. Raises OSError if the port is taken."""
+        logging.getLogger("websockets.server").addFilter(summarize_failed_handshake)
+        self.server = await websockets.serve(self.handler, self.host, self.port)
+        logger.info(f"Ready for Artisan at ws://{self.host}:{self.port}")
 
     async def stop(self) -> None:
         if self.command_handler:
