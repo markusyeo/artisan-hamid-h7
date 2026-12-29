@@ -1,0 +1,57 @@
+HAMID H7 BRIDGE
+
+Connects a Hamid H7 or H7s coffee roaster to Artisan over Bluetooth.
+
+This app controls a real heater. Stay with the roaster whenever it is on.
+
+
+1. OPEN THE APP
+
+This app is not signed with a paid certificate, so your computer warns you the
+first time you open it.
+
+Mac
+  Move "Hamid H7 Bridge" to your Applications folder and open it. When macOS
+  says it could not verify the app, click Done. Open System Settings, go to
+  Privacy & Security, scroll down and click Open Anyway. Then allow Bluetooth
+  when the app asks.
+
+Windows
+  Right-click the zip, choose Extract All, and open "Hamid H7 Bridge" in the
+  extracted folder. If Windows says it protected your PC, click More info, then
+  Run anyway.
+
+Linux
+  Extract the zip and run "Hamid H7 Bridge". It needs BlueZ, which most desktop
+  systems already have.
+
+
+2. SET UP ARTISAN (ONCE)
+
+Get Artisan from https://artisan-scope.org if you do not have it.
+
+In Artisan, choose Help > Load Settings and pick "Hamid H7.aset" from this
+folder. If you already use Artisan with another roaster, choose
+Help > Save Settings first, so you can go back.
+
+Keep Artisan in Celsius. In Fahrenheit, it sends PID targets the roaster
+misreads.
+
+
+3. ROAST
+
+Turn the roaster on and wait until the window shows it as Connected. Then
+press ON in Artisan. Keep the window open while you roast.
+
+
+GOOD TO KNOW
+
+- Quitting the app turns the heater off. The fan keeps running.
+- If Bluetooth drops, the heater stays at its last setting and the app cannot
+  change it. Turn it off at the roaster.
+- Only one program can use the roaster at a time. If the app cannot find it,
+  disconnect your phone and close other roasting apps.
+- If port 8080 is taken, another copy of the app is probably running.
+
+Help, source code and new versions:
+https://github.com/markusyeo/artisan-hamid-h7

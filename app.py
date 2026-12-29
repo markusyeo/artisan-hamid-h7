@@ -118,10 +118,8 @@ class Window:
         root.protocol("WM_DELETE_WINDOW", self.quit)
         if sys.platform == "darwin":
             root.createcommand("::tk::mac::Quit", self.quit)
-        self._build()
 
-    def _build(self) -> None:
-        frame = ttk.Frame(self.root, padding=16)
+        frame = ttk.Frame(root, padding=16)
         frame.pack(fill="both", expand=True)
         frame.columnconfigure(1, weight=1)
         frame.rowconfigure(5, weight=1)
@@ -258,8 +256,10 @@ def main() -> int:
 
     keep_computer_awake()
     root = tk.Tk()
+    if sys.platform == "linux":
+        ttk.Style().theme_use("clam")  # The default looks decades old.
     window = Window(root, Bridge(port=args.port), log)
-    signal.signal(signal.SIGTERM, lambda *_: window.stop())
+    signal.signal(signal.SIGTERM, lambda _signal, _frame: window.stop())
     window.start()
     root.mainloop()
     return 1 if window.thread.error else 0

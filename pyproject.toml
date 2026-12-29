@@ -10,6 +10,9 @@ dependencies = [
 ]
 
 [dependency-groups]
+build = [
+    "pyinstaller>=6.22.3",
+]
 dev = [
     "pre-commit>=4.0",
     "pyrefly>=0.22.1",
@@ -23,7 +26,7 @@ asyncio_mode = "auto"
 testpaths = ["tests"]
 
 [tool.pyrefly]
-project-includes = ["main.py", "src", "tests"]
+project-includes = ["main.py", "app.py", "packaging/*.py", "src", "tests"]
 search-path = ["."]
 
 [tool.ruff]

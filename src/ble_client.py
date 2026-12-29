@@ -186,7 +186,8 @@ class BLEClient:
                 logger.error(self.problem)
                 self.reconnection_attempts += 1
             except Exception as e:
-                logger.error(f"Unexpected error in BLE client loop: {e}")
+                self.problem = f"Bluetooth is not available: {e}"
+                logger.error(self.problem)
                 self.reconnection_attempts += 1
 
             backoff_delay = min(

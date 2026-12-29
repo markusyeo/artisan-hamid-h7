@@ -1,6 +1,7 @@
 import errno
 import logging
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -28,3 +29,8 @@ async def test_port_in_use_exits_without_touching_bluetooth(
     assert len(errors) == 1
     assert "already in use" in errors[0].getMessage()
     assert errors[0].exc_info is None
+
+
+def test_version_is_the_same_everywhere() -> None:
+    pyproject = (Path(__file__).parent.parent / "pyproject.toml").read_text(encoding="utf-8")
+    assert f'\nversion = "{main.__version__}"\n' in pyproject

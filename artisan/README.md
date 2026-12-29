@@ -30,7 +30,7 @@ Loading the settings applies the Hamid H7 device configuration and preconfigured
 
 ### 4. Start monitoring
 
-1. Verify that the WebSocket bridge is running with `uv run main.py` in the project root.
+1. Open the Hamid H7 Bridge app, or run `uv run main.py` in the project root.
 2. Click **ON** or press **Space** to start monitoring.
 3. Artisan connects to the Hamid H7 roaster through the WebSocket bridge.
 
