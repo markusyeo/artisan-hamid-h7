@@ -52,8 +52,14 @@ def third_party_licenses() -> str:
             if LICENSE_FILE.search(file.as_posix())
         ]
         texts = [f.read_text(encoding="utf-8", errors="replace") for f in files if f.is_file()]
-        fields = ("License-Expression", "License")
-        declared = next((package.metadata[f] for f in fields if f in package.metadata), None)
+        declared = next(
+            (
+                package.metadata[k]
+                for k in ("License-Expression", "License")
+                if k in package.metadata
+            ),
+            "No license text included",
+        )
         parts.append(f"{name} {package.version}\n\n" + ("\n".join(texts) or f"{declared}\n"))
 
     for title, candidates in (

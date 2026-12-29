@@ -56,7 +56,9 @@ def main() -> None:
         subprocess.run(["pkill", "-TERM", "-f", "Contents/MacOS/Hamid H7 Bridge"], check=True)
         process.wait(30)
     elif sys.platform == "win32":
-        process.kill()  # Windows has no polite way to ask from outside.
+        # Windows has no polite way to ask from outside. The program unpacks itself
+        # and runs as a second process, so both have to go.
+        subprocess.run(["taskkill", "/F", "/T", "/PID", str(process.pid)], check=True)
     else:
         process.send_signal(signal.SIGTERM)
         assert process.wait(30) == 0

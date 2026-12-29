@@ -36,7 +36,6 @@ jobs:
       - run: uv run pytest
 
   package:
-    needs: test
     strategy:
       fail-fast: false
       matrix:
@@ -80,7 +79,7 @@ jobs:
 
   draft-release:
     if: github.ref_type == 'tag'
-    needs: package
+    needs: [test, package]
     runs-on: ubuntu-latest
     permissions:
       contents: write
