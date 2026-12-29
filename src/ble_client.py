@@ -26,6 +26,23 @@ HEARTBEAT_IDLE_THRESHOLD_SECONDS = 20.0
 TELEMETRY_STALE_SECONDS = 30.0
 
 
+def explain_ble_error(error: Exception) -> str:
+    """Turn a Bluetooth failure into a message that says what to do about it."""
+    text = str(error)
+    if "not authorized" in text:
+        return (
+            "macOS is blocking Bluetooth for the app this bridge was started from. Allow it in"
+            " System Settings > Privacy & Security > Bluetooth, then quit and reopen that app."
+        )
+    if "turned off" in text:
+        # bleak also reports this when macOS takes over a second to start
+        # Bluetooth, for example while its permission prompt is on screen.
+        return "Bluetooth is off or not ready yet. Turn it on if it is off."
+    if isinstance(error, asyncio.TimeoutError):
+        return "The roaster did not answer in time."
+    return f"Bluetooth error: {text or type(error).__name__}"
+
+
 class BLEClient:
     """Manage Bluetooth Low Energy connectivity and message routing for the roaster."""
 
@@ -63,6 +80,7 @@ class BLEClient:
             logger.error(f"Error in notification handler: {e}")
 
     async def run(self) -> None:
+        searching = False
         while True:
             if self.reconnection_attempts >= MAX_RECONNECTION_ATTEMPTS:
                 logger.warning(
@@ -74,6 +92,8 @@ class BLEClient:
 
             target_device: BLEDevice | None = None
             try:
+                if not searching:
+                    logger.info(f"Looking for the roaster ({self.device_name_prefix}*)...")
                 devices = await BleakScanner.discover(timeout=SCAN_TIMEOUT_SECONDS)
                 for device in devices:
                     if device.name and device.name.startswith(self.device_name_prefix):
@@ -82,12 +102,17 @@ class BLEClient:
                         break
 
                 if not target_device:
-                    logger.warning(
-                        f"No device starting with '{self.device_name_prefix}' found."
-                        f" Retrying in {RESCAN_DELAY_SECONDS:.0f} seconds..."
-                    )
+                    if not searching:
+                        logger.warning(
+                            f"Roaster not found (no '{self.device_name_prefix}*' device). Check"
+                            " that it is on and in range, and that nothing else is connected to"
+                            " it: another copy of this bridge, Artisan over Bluetooth, or a"
+                            f" phone. Checking again every {RESCAN_DELAY_SECONDS:.0f} seconds."
+                        )
+                    searching = True
                     await asyncio.sleep(RESCAN_DELAY_SECONDS)
                     continue
+                searching = False
 
                 logger.debug(
                     f"Attempting to connect to {target_device.name} ({target_device.address})"
@@ -124,13 +149,13 @@ class BLEClient:
 
                         self.machine.last_telemetry_time = time.time()
                         self._heartbeat_task = asyncio.create_task(self._send_heartbeat())
+                        logger.info(f"Connected to {target_device.name}.")
                         await self.connection_event.wait()
+                        logger.warning("Lost the connection to the roaster. Reconnecting...")
 
-                except BleakError as e:
-                    logger.error(f"BleakError while interacting with device: {e}")
+                except (BleakError, asyncio.TimeoutError) as e:
+                    logger.error(explain_ble_error(e))
                     self.reconnection_attempts += 1
-                except asyncio.CancelledError:
-                    logger.debug("Connection attempt or active connection cancelled.")
                 except Exception as e:
                     logger.error(f"Unexpected error during BLE interaction: {e}", exc_info=True)
                     self.reconnection_attempts += 1
@@ -141,7 +166,7 @@ class BLEClient:
                         self._heartbeat_task = None
 
             except BleakError as e:
-                logger.error(f"BleakError during scanning or connection: {e}")
+                logger.error(explain_ble_error(e))
                 self.reconnection_attempts += 1
             except Exception as e:
                 logger.error(f"Unexpected error in BLE client loop: {e}")
@@ -165,7 +190,7 @@ class BLEClient:
             except Exception as e:
                 logger.error(f"Error during disconnection: {e}")
         else:
-            logger.info("No active BLE client to disconnect.")
+            logger.debug("No active BLE client to disconnect.")
 
     async def _send_heartbeat(self) -> None:
         try:

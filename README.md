@@ -53,6 +53,24 @@ When started, the bridge performs the following startup sequence:
 3. Connects to the roaster, discovers GATT characteristics, and subscribes to telemetry notifications.
 4. Broadcasts live temperature readings to connected Artisan clients.
 
+A normal start looks like this:
+
+```
+... INFO - Ready for Artisan at ws://localhost:8080
+... INFO - Looking for the roaster (MATCHBOX*)...
+... INFO - Connected to MATCHBOX_1234.
+```
+
+To stop the bridge, press Ctrl+C once. Stopping the bridge does not turn the heater off. The roaster keeps its last heater setting.
+
+### Port
+
+The bridge uses port 8080, which the included Artisan settings expect. To use another port, start the bridge with `--port` and set the same port in Artisan under **Config** → **Port** → **WebSocket**:
+
+```bash
+uv run main.py --port 8090
+```
+
 ### Logging options
 
 To change log verbosity, provide the `--log-level` flag:
@@ -61,7 +79,7 @@ To change log verbosity, provide the `--log-level` flag:
 uv run main.py --log-level debug
 ```
 
-Available levels: `debug`, `info`, `warning`, `error`, `critical`, and `none`. The default level is `warning`.
+Available levels: `debug`, `info`, `warning`, `error`, `critical`, and `none`. The default level is `info`.
 
 ## Connecting Artisan
 
@@ -138,9 +156,26 @@ uv run pre-commit run --all-files
 
 ## Troubleshooting
 
-### Device not found
+### Port 8080 is already in use
+
+Another program has the port, most likely another copy of the bridge. Stop it and start the bridge again. On macOS and Linux, this command shows which program it is:
+
+```bash
+lsof -nP -iTCP:8080 -sTCP:LISTEN
+```
+
+### "Ignored a connection that was not a WebSocket client"
+
+This message is harmless. Something other than Artisan, such as a browser tab or a port check, opened the port and closed it again. Earlier versions printed a long `opening handshake failed` traceback for the same event.
+
+### macOS is blocking Bluetooth
+
+macOS grants Bluetooth to the app that the bridge runs in, such as Terminal, and not to the bridge itself. Allow that app in **System Settings** → **Privacy & Security** → **Bluetooth**, then quit and reopen it.
+
+### Roaster not found
 
 - Ensure the roaster is powered on and within Bluetooth range.
+- Disconnect anything else that uses the roaster. While another program or phone is connected to it, the bridge cannot find it.
 - Confirm Bluetooth is enabled on the host computer.
 - Verify the roaster broadcasts a device name starting with `MATCHBOX`.
 
