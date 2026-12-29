@@ -53,10 +53,16 @@ extraeventsvisibility=1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1
 marklastbuttonpressed=false
 showextrabuttontooltips=false
 
+[ArduinoPID]
+pidNegativeTarget=0
+pidOffDROP=true
+pidOnCHARGE=false
+pidPositiveTarget=0
+
 [Quantifiers]
 clusterEventsFlag=true
 eventquantifierSV=0, 0, 0, 0
-eventquantifieraction=1, 1, 0, 0
+eventquantifieraction=0, 0, 0, 0
 quantifieractive=1, 1, 0, 0
 quantifiercoarse=0, 0, 0, 0
 quantifiermax=100, 100, 100, 100

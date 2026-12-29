@@ -84,3 +84,26 @@ def test_aset_has_a_port_for_every_extra_device(path: Path) -> None:
         for key in EXTRA_PORT_KEYS
     }
     assert ports == dict.fromkeys(EXTRA_PORT_KEYS, devices)
+
+
+@pytest.mark.parametrize("path", ASET_FILES, ids=lambda p: p.name)
+def test_aset_does_not_send_readings_back_as_commands(path: Path) -> None:
+    """With Action on, Artisan sends each new heater or fan reading to the roaster as a command.
+
+    It starts 45 seconds after the last button press. The readings lag behind, so
+    after DROP it could turn the heater back on.
+    """
+    actions = _load(path).get("Quantifiers", "eventquantifieraction")
+    assert [int(action) for action in actions.split(",")] == [0, 0, 0, 0]
+
+
+@pytest.mark.parametrize("path", ASET_FILES, ids=lambda p: p.name)
+def test_aset_stops_artisans_own_pid(path: Path) -> None:
+    """Artisan keeps the PID settings of another roaster unless the file replaces them.
+
+    Its own PID could then move the heater slider during a roast and after DROP,
+    next to the roaster's PID that these files use.
+    """
+    pid = _load(path)["ArduinoPID"]
+    assert (pid["pidPositiveTarget"], pid["pidNegativeTarget"]) == ("0", "0")
+    assert pid["pidOffDROP"] == "true"
