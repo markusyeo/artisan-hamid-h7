@@ -30,9 +30,15 @@ Linux
 
 Get Artisan from https://artisan-scope.org if you do not have it.
 
-In Artisan, choose Help > Load Settings and pick "Hamid H7.aset" from this
-folder. If you already use Artisan with another roaster, choose
-Help > Save Settings first, so you can go back.
+In Artisan 5, first choose Config > Mode > Expert. Artisan hides the next two
+menu items in its other modes.
+
+Choose Help > Load Settings and pick "Hamid H7.aset" from this folder. If you
+already use Artisan with another roaster, choose Help > Save Settings first, so
+you can go back.
+
+If you used version 0.1.0 of this app, load the new file again. The old one
+could leave Artisan without any readings.
 
 Keep Artisan in Celsius. In Fahrenheit, it sends PID targets the roaster
 misreads.
@@ -41,7 +47,14 @@ misreads.
 3. ROAST
 
 Turn the roaster on and wait until the window shows it as Connected. Then
-press ON in Artisan. Keep the window open while you roast.
+click ON in Artisan. Keep the window open while you roast.
+
+Check that Artisan shows temperatures before you turn on the heat. The heater
+buttons can work even when the readings do not.
+
+Set the fan to 30% or more before you click CHARGE. CHARGE turns on the
+roaster's PID, and the app refuses that at a lower fan speed. Artisan shows no
+message when that happens, but the log in the app's window does.
 
 
 GOOD TO KNOW

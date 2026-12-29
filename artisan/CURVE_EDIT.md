@@ -52,7 +52,7 @@ The designer displays editable control points (nodes) along the curve:
 
 To display a saved curve as a background reference during roasting:
 
-1. Select **Roast** → **Background** → **Load**.
+1. Select **Roast** → **Template**, then **Load**. Before Artisan 5, this was called **Background**.
 2. Select the target `.alog` file.
 3. Start the roast to follow the background profile.
 
