@@ -2,7 +2,7 @@ import asyncio
 import logging
 import time
 from collections.abc import Awaitable, Callable
-from math import floor
+from math import floor, inf
 
 from bleak import BleakClient
 from bleak.backends.characteristic import BleakGATTCharacteristic
@@ -16,6 +16,9 @@ WRITE_INTERVAL_SECONDS = 1.0
 
 # The roaster reports about once per second. Older readings no longer describe it.
 FRESH_TELEMETRY_SECONDS = 5.0
+
+# A reading that arrives sooner than this after a command may not include its effect.
+COMMAND_EFFECT_SECONDS = 0.5
 
 # Outside this range a probe is broken or unplugged. The firmware reports an open
 # probe as roughly 4000 and a shorted one as roughly -260, without flagging either.
@@ -49,6 +52,7 @@ class Machine:
         self.last_command_time: float = 0.0
         self.last_telemetry_time: float = 0.0
         self.last_reading_time: float = 0.0
+        self.last_heat_time: float = -inf
         # The roaster does not report whether PID is on, so this only knows what
         # this bridge sent. None means nothing has been sent yet.
         self.pid_on_sent: bool | None = None
@@ -91,6 +95,19 @@ class Machine:
     def has_fresh_reading(self) -> bool:
         return time.time() - self.last_reading_time < FRESH_TELEMETRY_SECONDS
 
+    @property
+    def heater_may_be_on(self) -> bool:
+        """Whether the roaster could be heating.
+
+        A reading of 0 proves nothing if it is older than the last heat command,
+        and PID can turn the heater on at any moment.
+        """
+        return (
+            self.heater_value > 0
+            or bool(self.pid_on_sent)
+            or self.last_reading_time < self.last_heat_time + COMMAND_EFFECT_SECONDS
+        )
+
     def decode_message(self, data: bytes | bytearray) -> bool:
         """Decode incoming telemetry notification data into machine state fields."""
         try:
@@ -113,7 +130,7 @@ class Machine:
             logger.error(f"Error decoding message: {e}, Data: {data!r}")
             return False
 
-    async def send_command(self, client: BleakClient, command: str) -> bool:
+    async def send_command(self, client: BleakClient, command: str, *, heats: bool = False) -> bool:
         if not self.write_characteristic_uuid:
             logger.error("No write characteristic discovered.")
             return False
@@ -130,6 +147,8 @@ class Machine:
                 # Stamped before the write because a write cancelled mid-flight may still
                 # have reached the device, so the next one must wait either way.
                 self.last_command_time = time.time()
+                if heats:
+                    self.last_heat_time = self.last_command_time
                 await client.write_gatt_char(
                     self.write_characteristic_uuid, command_bytes, response=True
                 )
@@ -153,10 +172,12 @@ class Machine:
     async def set_heater(self, client: BleakClient, value: int) -> bool:
         if not (0 <= value <= 100):
             return False
-        return await self.send_command(client, SerialCommands.HEATER_VAL.format(n=value))
+        return await self.send_command(
+            client, SerialCommands.HEATER_VAL.format(n=value), heats=value > 0
+        )
 
     async def heater_up(self, client: BleakClient) -> bool:
-        return await self.send_command(client, SerialCommands.FIRE_UP)
+        return await self.send_command(client, SerialCommands.FIRE_UP, heats=True)
 
     async def heater_down(self, client: BleakClient) -> bool:
         return await self.send_command(client, SerialCommands.FIRE_DOWN)

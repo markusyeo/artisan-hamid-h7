@@ -30,7 +30,12 @@ MAX_LOG_LINES = 500
 
 def warning_for(status: Status) -> str | None:
     """Pick the one thing the person should act on, most dangerous first."""
-    if status.heater > 0 and not status.roaster_connected:
+    if status.heater_may_be_on and not status.roaster_connected:
+        if status.heater == 0:
+            return (
+                "The connection was lost just after the heater or PID was turned on, so the"
+                " heater may be on. Turn it off at the roaster."
+            )
         return (
             f"The heater was at {status.heater}% when the connection was lost, and it stays"
             " there. Turn it off at the roaster."

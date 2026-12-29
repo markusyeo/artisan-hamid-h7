@@ -22,9 +22,12 @@ To run the bridge from source instead, follow [Installation](#installation).
 The bridge controls a real heater, so stay with the roaster whenever it is on.
 
 - **Stopping the bridge turns the heater off.** It also turns PID off, waits for the roaster to report 0, and tells you if it doesn't. The fan keeps running. This can't work if the bridge crashes, the computer loses power, or you close a terminal window on Windows.
+- **DROP turns PID and the heater off.** The bridge checks that the heater reads 0, and repeats the command once if it doesn't.
 - **Heat 0 also turns PID off.** Otherwise the next PID target from Artisan turns the heater back on.
 - **If Bluetooth drops, the heater stays at its last setting.** The bridge can't reach the roaster to change it, and the firmware has no timeout that we could find. Turn it off at the roaster.
-- **The fan stays at 30% or more while PID is on.** The firmware cuts the heater at a lower fan speed in manual mode, but we found no such check in PID mode.
+- **The fan stays at 30% or more while PID is on.** The firmware cuts the heater at a lower fan speed in manual mode, but we found no such check in PID mode. If the roaster reports heat with a slower fan, the bridge turns the heater and PID off.
+- **When the curve ends, the heater stays where it was.** The roaster's PID only adjusts the heater when Artisan sends a new target. The same happens if Artisan closes during a roast. Press DROP before the curve ends, or set the heater yourself.
+- **The roaster can miss the command that turns PID on.** The heater then stays at its manual setting, and the bridge can't tell. After CHARGE, check that the heater follows the curve.
 - **PID targets above 250 °C are refused.** Keep Artisan in Celsius, because the roaster reads every target as Celsius.
 - **Web pages can't connect.** Only programs on your computer can control the roaster.
 
@@ -110,8 +113,9 @@ Available levels: `debug`, `info`, `warning`, `error`, `critical`, and `none`. T
 1. Configure Artisan using the [Artisan setup guide](artisan/README.md).
 2. Start the bridge with `uv run main.py`.
 3. Ensure the roaster is powered on and Bluetooth is enabled on your computer.
-4. In Artisan, click **ON** to begin live monitoring. Check that it shows temperatures before you turn on the heat.
-5. Set the fan to 30% or more before you click **CHARGE**, which turns on PID. The bridge refuses PID at a lower fan speed, and says so in its log. Artisan shows no message.
+4. In Artisan, click **ON** to begin live monitoring. Check that it shows temperatures before you turn on the heat, and preheat with only **ON** pressed.
+5. Set the fan to 30% or more. The bridge refuses PID at a lower fan speed, and says so in its log. Artisan shows no message.
+6. Click **START** just before **CHARGE**, which turns on PID. Artisan sends the curve's targets late by the time between the two.
 
 ## WebSocket command protocol
 
@@ -135,7 +139,7 @@ Artisan sends JSON messages to `ws://localhost:8080`.
 | `setHeater` | Integer | 0 to 100 | Sets heater power to an absolute percentage. 0 also turns PID off. |
 | `heaterStep` | Integer | Signed delta | Adjusts heater power by a custom increment, clamped to 0 to 100. |
 | `pidOn` | None | None | Enables roaster PID temperature regulation. Refused while the fan is below 30%. |
-| `pidOff` | None | None | Disables roaster PID temperature regulation. |
+| `pidOff` | None | None | Disables roaster PID temperature regulation, which also sets the heater to 0. |
 | `setPID` | Float | Above 0, up to 250 | Sets the PID target temperature in degrees Celsius. |
 
 ### Command lifecycle and execution guarantees
@@ -143,7 +147,8 @@ Artisan sends JSON messages to `ws://localhost:8080`.
 - **Immediate response.** Commands return `{"status": "accepted"}` immediately and execute in the background.
 - **Write pacing.** Hardware writes are spaced at least 1.0 second apart based on previous execution timestamps.
 - **Command supersession.** A new command of a given type cancels any pending write of that same type.
-- **Telemetry echo confirmation.** `setFan` and `setHeater` commands poll roaster telemetry notifications. If the roaster does not report the requested target within 5.0 seconds, the bridge retries the write once.
+- **Telemetry echo confirmation.** `setFan`, `setHeater` and `pidOff` commands poll roaster telemetry notifications. If the roaster does not report the requested target within 5.0 seconds, the bridge retries the write once.
+- **Repeated readings.** After `pidOff` or `setHeater` 0, the bridge ignores a `setHeater` value that matches one of the last three heater readings it gave Artisan. The settings files before 0.1.2 made Artisan send such old readings back as commands.
 - **Accumulative stepping.** `fanStep` and `heaterStep` resolve relative to the latest pending target rather than lagging telemetry. Rapid button clicks accumulate accurately without losing intermediate steps.
 
 ## Optional firmware patch
@@ -173,7 +178,7 @@ uv run python -m tests.fake_roaster
 
 ### Releasing
 
-1. Change `__version__` in `src/__init__.py`, and `version` in `pyproject.toml` to match.
+1. Change `__version__` in `src/__init__.py`, and `version` in `pyproject.toml` to match. Then run `uv lock`.
 2. Update `packaging/release-notes.md`.
 3. After merging, push a tag such as `v0.1.0`.
 

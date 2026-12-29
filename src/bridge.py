@@ -28,6 +28,7 @@ class Status:
     bean_temperature: float
     environment_temperature: float
     heater: int
+    heater_may_be_on: bool
     fan: int
     problem: str | None
 
@@ -53,6 +54,7 @@ class Bridge:
             bean_temperature=ble.bean_temperature,
             environment_temperature=ble.environment_temperature,
             heater=ble.heater_value,
+            heater_may_be_on=ble.heater_may_be_on,
             fan=ble.fan_value,
             problem=ble.problem,
         )
@@ -86,7 +88,7 @@ class Bridge:
 
     async def leave_heater_off(self) -> None:
         ble = self.ble_client
-        if ble.heater_value == 0 and not ble.pid_on_sent:
+        if not ble.heater_may_be_on:
             return
         logger.info("Turning the heater off...")
         try:
@@ -95,9 +97,9 @@ class Bridge:
             is_off = False
         if is_off:
             logger.info("The heater is off. The fan keeps running.")
-        elif ble.heater_value > 0:
+        elif ble.heater_may_be_on:
             self.heater_left_on = True
             logger.error(
-                f"The heater was last at {ble.heater_value}% and could not be turned off from"
-                " here. Turn it off at the roaster now."
+                "The heater may still be on, and could not be turned off from here. Its last"
+                f" reading was {ble.heater_value}%. Turn it off at the roaster now."
             )

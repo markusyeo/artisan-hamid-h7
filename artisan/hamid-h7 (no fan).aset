@@ -221,6 +221,7 @@ pidKd=0
 pidKi=0
 pidKp=0
 pidNegativeTarget=0
+pidOffDROP=true
 pidOnCHARGE=true
 pidPositiveTarget=0
 pidSource=2
@@ -795,7 +796,7 @@ svupperlimit=0
 [Quantifiers]
 clusterEventsFlag=true
 eventquantifierSV=0, 0, 0, 0
-eventquantifieraction=1, 1, 0, 0
+eventquantifieraction=0, 0, 0, 0
 quantifieractive=1, 1, 0, 0
 quantifiercoarse=0, 0, 0, 0
 quantifiermax=100, 100, 100, 100

@@ -1,5 +1,7 @@
 import asyncio
 import logging
+import time
+from collections import deque
 from collections.abc import Callable
 from typing import Any
 
@@ -33,9 +35,11 @@ VALUE_COMMANDS: dict[str, tuple[str, Callable[[Any], float], Callable[[float], b
 # Telemetry echoes heater and fan values in use by the machine so
 # these commands can be verified. The PID target is not echoed and
 # directional step commands have no absolute target so neither is confirmable.
+# The roaster can also miss a command without the Bluetooth write failing.
 CONFIRMABLE_COMMANDS: dict[str, str] = {
     "setFan": "fan_value",
     "setHeater": "heater_value",
+    "pidOff": "heater_value",  # Turning PID off also sets the heater to 0.
 }
 
 # Relative steps of any size. Artisan built-in step buttons use fixed
@@ -52,6 +56,12 @@ MAX_SEND_ATTEMPTS = 2
 # Commands that could turn the heater back on behind a request to turn it off.
 HEATING_COMMANDS = ("pidOn", "setPID", "setHeater", "heaterUp", "heaterDown")
 
+# How many of the latest heater readings Artisan may still send back as commands.
+RECENT_READINGS = 3
+
+# Readings in a row with heat and too little air before the bridge steps in.
+LOW_AIR_READINGS = 2
+
 
 class CommandHandler:
     """Process incoming commands and coordinate execution with the BLE client."""
@@ -61,6 +71,11 @@ class CommandHandler:
         self.accepting_commands = True
         self._pending_commands: dict[str, asyncio.Task[None]] = {}
         self._pending_targets: dict[str, tuple[str, int]] = {}
+        # Whether the last request about the heater was to turn it off.
+        self._heater_off_requested = False
+        self._heater_readings_sent: deque[int] = deque(maxlen=RECENT_READINGS)
+        self._low_air_readings = 0
+        self._has_pid_target = False
 
     async def process_command(self, command: str, value: Any = None) -> dict[str, Any]:
         if command == "getData":
@@ -87,12 +102,23 @@ class CommandHandler:
                     "message": f"Invalid {command.removeprefix('set').lower()} value: {e}",
                 }
             if not is_valid(converted_value):
+                if command == "setPID" and self._has_pid_target and self.ble_client.pid_on_sent:
+                    logger.warning(
+                        "Artisan has no PID target, for example because the curve ended. The heater"
+                        " stays as it is, now"
+                        f" {self.ble_client.heater_value}%, until you change it or press DROP."
+                    )
+                    self._has_pid_target = False
                 return {
                     "status": "error",
                     "message": f"Value {converted_value} out of range for '{command}'",
                 }
             if refusal := self._refuse_low_fan(command, converted_value):
                 return refusal
+            if command == "setHeater" and (refusal := self._refuse_old_reading(converted_value)):
+                return refusal
+            if command == "setPID":
+                self._has_pid_target = True
             if command == "setHeater" and converted_value == 0:
                 self._schedule_heater_off()
             else:
@@ -135,7 +161,14 @@ class CommandHandler:
         if command in SIMPLE_COMMANDS:
             if refusal := self._refuse_low_fan(command, None):
                 return refusal
-            self._schedule(command, SIMPLE_COMMANDS[command])
+            if command == "pidOn":
+                self._has_pid_target = False
+            if command == "pidOff":  # The roaster also sets the heater to 0.
+                self._cancel_waiting_heat()
+                self._heater_off_requested = True
+                self._schedule(command, "pid_off", expected=0)
+            else:
+                self._schedule(command, SIMPLE_COMMANDS[command])
             return {
                 "status": "accepted",
                 "message": f"Command {command} accepted for execution",
@@ -157,6 +190,7 @@ class CommandHandler:
             "heater": self.ble_client.heater_value,
             "fan": self.ble_client.fan_value,
         }
+        self._heater_readings_sent.append(self.ble_client.heater_value)
         low, high = PLAUSIBLE_CELSIUS
         for name, celsius in (
             ("BT", self.ble_client.bean_temperature),
@@ -188,15 +222,66 @@ class CommandHandler:
             logger.warning(f"Refused {command}. {message}")
         return {"status": "error", "message": message}
 
+    def check_airflow(self) -> None:
+        """Turn the heater off if the roaster reports heat with too little air.
+
+        Without PID, the firmware does this by itself. So PID is on here, even if
+        the roaster missed a command to turn it off or something else turned it on.
+        """
+        if self.ble_client.heater_value == 0 or self.ble_client.fan_value >= MIN_FAN_WITH_PID:
+            self._low_air_readings = 0
+            return
+        self._low_air_readings += 1
+        if (
+            self._low_air_readings < LOW_AIR_READINGS
+            or self._turning_heater_off
+            or not self.accepting_commands
+        ):
+            return
+        logger.warning(
+            f"The heater is at {self.ble_client.heater_value}% with the fan at only"
+            f" {self.ble_client.fan_value}%, so the bridge is turning the heater and PID off."
+        )
+        self._schedule_heater_off()
+
+    def _refuse_old_reading(self, value: float) -> dict[str, Any] | None:
+        """Refuse to turn the heater back on because of a reading from before it was off.
+
+        The Artisan settings files before 0.1.2 made Artisan send each new heater
+        reading back as a command. After a request to turn the heater off, that
+        turned it on again, because the readings lag behind.
+        """
+        if value == 0 or not self._heater_off_requested or value not in self._heater_readings_sent:
+            return None
+        message = (
+            f"Ignored heater {value}%, which Artisan seems to repeat from before the heater was"
+            " turned off. Load the newest Hamid H7.aset in Artisan to stop this. If you pressed"
+            " the button yourself, press it again in a few seconds."
+        )
+        logger.warning(message)
+        return {"status": "error", "message": message}
+
     def _cancel_pending(self, command: str) -> None:
         stale = [tid for tid in self._pending_commands if tid.startswith(f"{command}_")]
         for tid in stale:
             self._pending_commands[tid].cancel()
             del self._pending_commands[tid]
+        # A task cancelled before it started never clears its own target.
+        self._pending_targets.pop(command, None)
+
+    @property
+    def _turning_heater_off(self) -> bool:
+        pending = self._pending_targets.get("setHeater")
+        return pending is not None and pending[1] == 0
+
+    def _cancel_waiting_heat(self) -> None:
+        for command in HEATING_COMMANDS:
+            if command != "setHeater" or not self._turning_heater_off:
+                self._cancel_pending(command)
 
     def _schedule_heater_off(self) -> None:
-        for command in HEATING_COMMANDS:
-            self._cancel_pending(command)
+        self._cancel_waiting_heat()
+        self._heater_off_requested = True
         self._schedule("setHeater", "heater_off", expected=0)
 
     def _schedule(
@@ -204,6 +289,8 @@ class CommandHandler:
     ) -> None:
         """Schedule a BLE write command and supersede any pending write of the same type."""
         self._cancel_pending(command)
+        if command in ("pidOn", "heaterUp") or (command == "setHeater" and expected is None):
+            self._heater_off_requested = False
         if expected is None and command in CONFIRMABLE_COMMANDS:
             expected = int(args[0])
 
@@ -236,11 +323,13 @@ class CommandHandler:
                 if await self._await_confirmation(CONFIRMABLE_COMMANDS[command], expected):
                     logger.debug(f"{command}={expected} confirmed by telemetry")
                     return
+                if command == "pidOff" and not self._heater_off_requested:
+                    return  # The heater has been turned on again since.
                 logger.warning(
                     f"{command}={expected} not confirmed by telemetry (attempt {attempt})"
                 )
 
-            target = "" if expected is None else f"={expected}"
+            target = "" if expected is None or command == "pidOff" else f"={expected}"
             message = f"The roaster did not confirm {command}{target}. Check its screen."
             if command == "setHeater" and self.ble_client.fan_value < MIN_FAN_WITH_PID:
                 message += f" It does not heat while the fan is below {MIN_FAN_WITH_PID}%."
@@ -258,8 +347,13 @@ class CommandHandler:
     async def _await_confirmation(self, telemetry_attr: str, expected: float) -> bool:
         loop = asyncio.get_running_loop()
         deadline = loop.time() + CONFIRMATION_TIMEOUT_SECONDS
+        sent_at = time.time()
         while loop.time() < deadline:
-            if getattr(self.ble_client, telemetry_attr) == expected:
+            # An older reading can hold the same value by chance.
+            if (
+                self.ble_client.last_reading_time > sent_at
+                and getattr(self.ble_client, telemetry_attr) == expected
+            ):
                 return True
             await asyncio.sleep(CONFIRMATION_POLL_SECONDS)
         return False

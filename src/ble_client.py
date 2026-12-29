@@ -277,6 +277,14 @@ class BLEClient:
         return self.status == "Connected" and self.machine.has_fresh_reading
 
     @property
+    def last_reading_time(self) -> float:
+        return self.machine.last_reading_time
+
+    @property
+    def heater_may_be_on(self) -> bool:
+        return self.machine.heater_may_be_on
+
+    @property
     def pid_on_sent(self) -> bool | None:
         return self.machine.pid_on_sent
 
