@@ -94,3 +94,16 @@ async def test_says_so_when_the_heater_cannot_be_turned_off(
     monkeypatch.setattr(roaster, "receive", lambda command: None)
     await stop(bridge)
     assert bridge.heater_left_on is True
+
+
+async def test_says_so_when_bluetooth_dropped_with_the_heater_on(
+    bridge: Bridge, roaster: FakeRoaster
+) -> None:
+    roaster.heater = 60
+    await eventually(lambda: bridge.status().heater == 60)
+    bridge.ble_client.connection_event.set()
+    await eventually(lambda: not bridge.status().roaster_connected)
+    assert "heater was at 60%" in (bridge.status().problem or "")
+    await stop(bridge)
+    assert bridge.heater_left_on is True
+    assert roaster.received == []
