@@ -11,7 +11,7 @@ A small app that connects a Hamid H7 or H7s to [Artisan](https://artisan.tools),
 > [!WARNING]
 > This app controls a real heater. Stay with the roaster whenever it is on, and be ready to turn the heater off at the roaster. Do your first try with no beans.
 
-**On this page:** [Set up](#set-up-once) · [Roast](#roast) · [When the heater stays on](#when-the-heater-stays-on) · [Which one do you need?](#which-one-do-you-need) · [Problems](#problems) · [For developers](#for-developers)
+**On this page:** [Set up](#set-up-once) · [Roast](#roast) · [Buttons](#the-buttons-in-the-app) · [When the heater stays on](#when-the-heater-stays-on) · [Which one do you need?](#which-one-do-you-need) · [Problems](#problems) · [For developers](#for-developers)
 
 ## Set up (once)
 
@@ -40,7 +40,7 @@ Your computer warns you the first time, because the app isn't signed with a paid
 
 Turn the roaster on. After a few seconds, the window shows it as **Connected**.
 
-<p><img src="docs/images/bridge-app.png" width="560" alt="The Hamid H7 Bridge window. Roaster: Connected. Artisan: Not connected. Press ON in Artisan."></p>
+<p><img src="docs/images/bridge-app.png" width="560" alt="The Hamid H7 Bridge window. Roaster: Connected. Artisan: Not connected. Press ON in Artisan. Below are the Start, Stop and Reconnect buttons, and a separate button, Turn heater off"></p>
 
 ### 3. Switch Artisan to Expert mode
 
@@ -115,15 +115,30 @@ To keep the roast, choose **File > Save**. You can load it as a curve next time.
 
 <p><img src="docs/images/drop.png" width="800" alt="Artisan after pressing DROP, with the heater reading 0"></p>
 
+## The buttons in the app
+
+You control the roast in Artisan. The buttons in the bridge app are for the connection to the roaster. Start, Stop and Reconnect are new in version 0.1.3.
+
+| Button | What it does |
+| --- | --- |
+| **Stop** | Turns the heater off, checks that it reads 0, and disconnects. The app stays open, and another app can use the roaster |
+| **Start** | Connects to the roaster again |
+| **Reconnect** | Drops the connection and makes a new one. Use it when the readings stop |
+| **Turn heater off** | Turns off the heater and stays connected. Use it if Artisan stops responding |
+
+If the heater may be on, Stop and Reconnect ask you first and then turn it off. The fan keeps running.
+
+You don't have to press anything in Artisan. It shows no temperatures while the roaster is disconnected, and they come back by themselves. **The roast no longer follows its curve after Stop or Reconnect**, so set the heat yourself until you finish.
+
 ## When the heater stays on
 
-These turn the heater off: **DROP**, **Heat 0**, **Turn heater off** in the bridge app, and quitting the bridge app. The fan keeps running.
+These turn the heater off while the roaster is connected: **DROP** and **Heat 0** in Artisan, and **Stop**, **Reconnect**, **Turn heater off** and **Quit** in the bridge app. The fan keeps running.
 
 In these cases **the heater stays at its last setting**, so act yourself:
 
 | What happens | What to do |
 | --- | --- |
-| Bluetooth drops | Turn the heater off at the roaster. The app can't reach it |
+| Bluetooth drops | Turn the heater off at the roaster. The app connects again by itself, but it doesn't change the heater |
 | The bridge app crashes, or the computer sleeps or loses power | Turn the heater off at the roaster |
 | The curve ends before you click DROP | Click **DROP**, or set the heat yourself |
 | Artisan closes during a roast | Click **Turn heater off** in the bridge app |
@@ -145,12 +160,16 @@ The patch doesn't connect the roaster to Artisan, so you still need the bridge. 
 ### What has been tested
 
 - **On a real roaster:** the Mac app (Apple silicon), version 0.1.0, on one H7. The firmware patch, on one empty roaster up to 70 °C.
-- **With a simulated roaster:** version 0.1.2, with full roasts in Artisan 5. The 0.1.1 settings file, which has nearly the same content, worked in Artisan 2.8.4 to 5.0.
-- **Not on a real roaster yet:** version 0.1.2, and the Windows, Linux and Intel Mac apps.
+- **With a simulated roaster:** version 0.1.2, with full roasts in Artisan 5. Version 0.1.3, with Stop, Start and Reconnect in the middle of a roast. The 0.1.1 settings file, which has nearly the same content, worked in Artisan 2.8.4 to 5.0.
+- **Not on a real roaster yet:** versions 0.1.2 and 0.1.3, and the Windows, Linux and Intel Mac apps.
 
 ## Problems
 
 **The app can't find the roaster.** Check that the roaster is on and close by, and that Bluetooth is on. Only one program can use the roaster at a time, so disconnect your phone and close other roasting apps. On a Mac, also check that the app is allowed under **System Settings > Privacy & Security > Bluetooth**.
+
+**The temperatures stop during a roast.** Click **Reconnect** in the bridge app. If the app says that the heater may be on, turn it off at the roaster.
+
+**Another app should use the roaster.** Click **Stop** in the bridge app. Click **Start** when you want it back.
 
 **Artisan shows no temperatures, but the heat buttons work.** Load `Hamid H7.aset` from the newest version again.
 
