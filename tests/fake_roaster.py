@@ -1,8 +1,8 @@
 """A simulated H7, for tests and for running the bridge without a roaster.
 
 It follows what reading the firmware showed, which has not all been confirmed on a
-real roaster: PID overwrites the heater on every target it receives, and only
-manual mode cuts the heater when the fan is slow.
+real roaster: PID overwrites the heater on every target it receives and never goes
+below 5%, and only manual mode cuts the heater when the fan is slow.
 
 To run the window app against it:
 
@@ -37,7 +37,7 @@ class FakeRoaster:
         name, *args = command.split(",")
         if name == "PID" and args[0] == "SV":
             if self.pid:
-                self.heater = max(0, min(100, int(float(args[1]) - self.bean)))
+                self.heater = max(5, min(100, int(float(args[1]) - self.bean)))
         elif name == "PID":
             self.pid = args[0] == "on"
             if not self.pid:

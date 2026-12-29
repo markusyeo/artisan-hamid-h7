@@ -14,6 +14,7 @@ ROASTING = Status(
     bean_temperature=180.0,
     environment_temperature=210.0,
     heater=60,
+    heater_may_be_on=True,
     fan=50,
     problem=None,
 )
@@ -28,7 +29,16 @@ def test_no_warning_during_a_normal_roast() -> None:
     [
         # The heater comes first, even while the bridge is still searching.
         ({"roaster_connected": False, "problem": "Roaster not found."}, "Turn it off at the"),
-        ({"roaster_connected": False, "heater": 0, "problem": "Roaster not found."}, "not found"),
+        ({"roaster_connected": False, "heater": 0}, "may be on"),
+        (
+            {
+                "roaster_connected": False,
+                "heater": 0,
+                "heater_may_be_on": False,
+                "problem": "Roaster not found.",
+            },
+            "not found",
+        ),
         ({"artisan_connected": False}, "Artisan is not connected"),
         ({"bean_temperature": -263.0}, "bean probe"),
         ({"environment_temperature": 4036.0}, "air probe"),

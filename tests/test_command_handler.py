@@ -17,6 +17,7 @@ class FakeBLEClient:
         self.heater_value = 0
         self.fan_value = 0
         self.has_fresh_reading = True
+        self.last_reading_time = float("inf")
         self.pid_on_sent: bool | None = None
         self.calls: list[tuple[Any, ...]] = []
         self.send_result = True
@@ -32,7 +33,7 @@ class FakeBLEClient:
                 self.fan_value = args[0]
             elif method_name == "set_heater":
                 self.heater_value = args[0]
-            elif method_name == "heater_off":
+            elif method_name in ("heater_off", "pid_off"):
                 self.heater_value = 0
         return self.send_result
 
@@ -92,6 +93,100 @@ async def test_heater_stepped_to_zero_also_turns_pid_off() -> None:
     await handler.process_command("heaterStep", -1)
     await drain(handler)
     assert fake.calls == [("heater_off",)]
+
+
+async def test_pid_off_drops_heat_commands_waiting_for_a_retry(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """PID overwrites the heater, so a heat command stays unconfirmed and would be sent again."""
+    monkeypatch.setattr(command_handler, "CONFIRMATION_TIMEOUT_SECONDS", 0.05)
+    monkeypatch.setattr(command_handler, "CONFIRMATION_POLL_SECONDS", 0.01)
+    handler, fake = make_handler(echo=False)
+    await handler.process_command("setHeater", 40)
+    await asyncio.sleep(0.02)
+    await handler.process_command("pidOff")
+    await asyncio.sleep(0.1)
+    assert fake.calls == [("set_heater", 40), ("pid_off",)]
+
+
+async def test_pid_off_is_not_repeated_once_the_heater_is_wanted_again(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(command_handler, "CONFIRMATION_TIMEOUT_SECONDS", 0.05)
+    monkeypatch.setattr(command_handler, "CONFIRMATION_POLL_SECONDS", 0.01)
+    handler, fake = make_handler(echo=False)
+    fake.heater_value = 40
+    await handler.process_command("pidOff")
+    await handler.process_command("setHeater", 30)
+    await drain(handler)
+    assert fake.calls.count(("pid_off",)) == 1
+
+
+async def test_a_reading_from_before_the_command_does_not_confirm_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(command_handler, "CONFIRMATION_TIMEOUT_SECONDS", 0.05)
+    monkeypatch.setattr(command_handler, "CONFIRMATION_POLL_SECONDS", 0.01)
+    handler, fake = make_handler()
+    fake.last_reading_time = 0
+    await handler.process_command("setHeater", 0)
+    await drain(handler)
+    assert fake.calls == [("heater_off",), ("heater_off",)]
+
+
+async def test_says_so_once_when_the_curve_ends(caplog: pytest.LogCaptureFixture) -> None:
+    handler, fake = make_handler()
+    fake.fan_value = 50
+    fake.pid_on_sent = True
+    for target in (-1.0, 180.0, -1.0, -1.0):
+        await handler.process_command("setPID", target)
+    await drain(handler)
+    assert caplog.text.count("no PID target") == 1
+
+
+async def test_pid_off_does_not_interrupt_turning_the_heater_off() -> None:
+    handler, fake = make_handler()
+    fake.heater_value = 40
+    await handler.process_command("setHeater", 0)
+    await handler.process_command("pidOff")
+    await drain(handler)
+    assert fake.calls == [("heater_off",), ("pid_off",)]
+
+
+@pytest.mark.parametrize("off", [("pidOff", None), ("setHeater", 0), ("heaterStep", -40)])
+async def test_an_old_reading_does_not_turn_the_heater_back_on(off: tuple[str, Any]) -> None:
+    handler, fake = make_handler()
+    fake.heater_value = 40
+    await handler.process_command("getData")
+    await handler.process_command(*off)
+    assert (await handler.process_command("setHeater", 40))["status"] == "error"
+    await drain(handler)
+    assert ("set_heater", 40) not in fake.calls
+
+
+async def test_heat_works_again_once_artisan_has_seen_the_heater_off() -> None:
+    handler, fake = make_handler()
+    fake.heater_value = 40
+    await handler.process_command("getData")
+    await handler.process_command("setHeater", 0)
+    await drain(handler)
+    for _ in range(command_handler.RECENT_READINGS):
+        await handler.process_command("getData")
+    assert (await handler.process_command("setHeater", 40))["status"] == "accepted"
+    await drain(handler)
+    assert fake.heater_value == 40
+
+
+@pytest.mark.parametrize("on", [("setHeater", 30), ("heaterStep", 5), ("pidOn", None)])
+async def test_only_a_repeated_reading_is_ignored_after_heater_off(on: tuple[str, Any]) -> None:
+    handler, fake = make_handler()
+    fake.fan_value = 50
+    fake.heater_value = 40
+    await handler.process_command("getData")
+    await handler.process_command("setHeater", 0)
+    assert (await handler.process_command(*on))["status"] == "accepted"
+    assert (await handler.process_command("setHeater", 40))["status"] == "accepted"
+    await drain(handler)
 
 
 @pytest.mark.parametrize("command", [("pidOn", None), ("setPID", 180)])

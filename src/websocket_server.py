@@ -63,8 +63,10 @@ class WebSocketServer:
         ble_client.set_notification_callback(self.on_temperature_update)
 
     async def on_temperature_update(self) -> None:
-        if not self.ble_client:
+        if not self.ble_client or not self.command_handler:
             return
+
+        self.command_handler.check_airflow()
 
         # The data envelope and the BT and ET field names match Artisan
         # WebSocket device protocol expectations.
