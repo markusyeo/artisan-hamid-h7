@@ -103,6 +103,12 @@ Artisan sends JSON messages to `ws://localhost:8080`.
 - **Telemetry echo confirmation.** `setFan` and `setHeater` commands poll roaster telemetry notifications. If the roaster does not report the requested target within 5.0 seconds, the bridge retries the write once.
 - **Accumulative stepping.** `fanStep` and `heaterStep` resolve relative to the latest pending target rather than lagging telemetry. Rapid button clicks accumulate accurately without losing intermediate steps.
 
+## Optional firmware patch
+
+The H7's original firmware rounds each probe reading to whole millivolts, so temperatures move in steps of about 1 °C. The bridge can't recover that detail. [hamid-h7-firmware](https://github.com/markusyeo/hamid-h7-firmware) has a patch that brings the steps down to about 0.25 °C, along with its test results, risks and remaining gaps.
+
+You don't need the patch to use this bridge. It works with either firmware.
+
 ## Development
 
 ### Running verification tools
