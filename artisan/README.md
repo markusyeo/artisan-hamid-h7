@@ -1,8 +1,8 @@
 # Artisan files for the Hamid H7 and H7s
 
-To set up Artisan, follow the steps with pictures in the [main README](../README.md#set-up-once). This page explains what each file is for. You need Artisan 2.8.4 or later.
+To set up Artisan, follow the steps with pictures in the [main README](../README.md#set-up). This page explains what each file is for. You need Artisan 2.8.4 or later.
 
-**If you loaded a settings file from before version 0.1.2, load the new one.** With the old files, the heater could turn back on after DROP. To keep your own settings instead, see [below](#the-heater-turns-back-on-after-drop).
+**If you loaded a settings file before 30 December 2026, load the new one.** With the old files, the heater could turn back on after DROP. To keep your own settings instead, see [below](#the-heater-turns-back-on-after-drop).
 
 ## Which file do you need?
 
@@ -22,7 +22,7 @@ To set up Artisan, follow the steps with pictures in the [main README](../README
 
 ## The heater turns back on after DROP
 
-The settings files before version 0.1.2 made Artisan send the roaster's heater readings back to it as commands. Load the new settings file, or fix your own settings:
+The settings files from before 30 December 2026 could make Artisan send the roaster's heater readings back to it as commands. Load the new settings file, or fix your own settings:
 
 1. In Artisan 4 or 5, choose **Config > Mode > Expert**.
 2. Choose **Config > Events**, open the **Quantifiers** tab, and untick **Action** for Fan and Heat.

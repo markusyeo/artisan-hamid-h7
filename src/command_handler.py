@@ -68,7 +68,7 @@ class CommandHandler:
 
     def __init__(self, ble_client: BLEClient) -> None:
         self.ble_client = ble_client
-        self.accepting_commands = True
+        self._refusal: str | None = None
         self._pending_commands: dict[str, asyncio.Task[None]] = {}
         self._pending_targets: dict[str, tuple[str, int]] = {}
         # Whether the last request about the heater was to turn it off.
@@ -81,8 +81,8 @@ class CommandHandler:
         if command == "getData":
             return self._latest_reading()
 
-        if not self.accepting_commands:
-            return {"status": "error", "message": "The bridge is stopping"}
+        if self._refusal:
+            return {"status": "error", "message": self._refusal}
 
         if self.ble_client.status != "Connected":
             return {
@@ -115,6 +115,10 @@ class CommandHandler:
                 }
             if refusal := self._refuse_low_fan(command, converted_value):
                 return refusal
+            # Artisan keeps sending targets after DROP and after Stop. If the roaster
+            # missed the command to turn PID off, one of them would turn the heater on.
+            if command == "setPID" and self.ble_client.pid_on_sent is False and not self._pid_on:
+                return {"status": "error", "message": "PID is off"}
             if command == "setHeater" and (refusal := self._refuse_old_reading(converted_value)):
                 return refusal
             if command == "setPID":
@@ -204,13 +208,10 @@ class CommandHandler:
         """Refuse a command that would leave PID heating with too little air."""
         pending = self._pending_targets.get("setFan")
         fan = pending[1] if pending else self.ble_client.fan_value
-        pid_on = self.ble_client.pid_on_sent or any(
-            tid.startswith("pidOn_") for tid in self._pending_commands
-        )
 
         if command in ("pidOn", "setPID") and fan < MIN_FAN_WITH_PID:
             message = f"PID needs the fan at {MIN_FAN_WITH_PID}% or more. It is at {fan}%."
-        elif pid_on and (
+        elif self._pid_on and (
             (command == "setFan" and value is not None and value < MIN_FAN_WITH_PID)
             # The firmware's own step is 2, and its result is not known in advance.
             or (command == "fanDown" and fan - 2 < MIN_FAN_WITH_PID)
@@ -232,11 +233,7 @@ class CommandHandler:
             self._low_air_readings = 0
             return
         self._low_air_readings += 1
-        if (
-            self._low_air_readings < LOW_AIR_READINGS
-            or self._turning_heater_off
-            or not self.accepting_commands
-        ):
+        if self._low_air_readings < LOW_AIR_READINGS or self._turning_heater_off or self._refusal:
             return
         logger.warning(
             f"The heater is at {self.ble_client.heater_value}% with the fan at only"
@@ -247,7 +244,7 @@ class CommandHandler:
     def _refuse_old_reading(self, value: float) -> dict[str, Any] | None:
         """Refuse to turn the heater back on because of a reading from before it was off.
 
-        The Artisan settings files before 0.1.2 made Artisan send each new heater
+        The Artisan settings files from before 30 December 2026 could make Artisan send each new heater
         reading back as a command. After a request to turn the heater off, that
         turned it on again, because the readings lag behind.
         """
@@ -260,6 +257,12 @@ class CommandHandler:
         )
         logger.warning(message)
         return {"status": "error", "message": message}
+
+    @property
+    def _pid_on(self) -> bool:
+        """Whether the bridge turned PID on, or is about to."""
+        waiting = any(tid.startswith("pidOn_") for tid in self._pending_commands)
+        return bool(self.ble_client.pid_on_sent) or waiting
 
     def _cancel_pending(self, command: str) -> None:
         stale = [tid for tid in self._pending_commands if tid.startswith(f"{command}_")]
@@ -358,8 +361,15 @@ class CommandHandler:
             await asyncio.sleep(CONFIRMATION_POLL_SECONDS)
         return False
 
-    async def cleanup_pending_commands(self) -> None:
+    def refuse_commands(self, reason: str) -> None:
+        """Drop waiting commands and refuse new ones. Readings keep flowing."""
+        self._refusal = reason
         for task in self._pending_commands.values():
-            if not task.done():
-                task.cancel()
+            task.cancel()
         self._pending_commands.clear()
+        self._pending_targets.clear()
+
+    def accept_commands(self) -> None:
+        """Take commands again, but none that Artisan repeats from before the pause."""
+        self._refusal = None
+        self._heater_off_requested = True

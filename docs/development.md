@@ -60,7 +60,7 @@ To start the window app from source, run `uv run app.py`.
 
 ### Port
 
-The bridge uses port 8080, which the included Artisan settings expect. To use another port, start the bridge with `--port` and set the same port in Artisan under **Config** → **Port** → **WebSocket**. In Artisan 5, that menu item only appears after you choose **Config** → **Mode** → **Expert**.
+The bridge uses port 8080, which the included Artisan settings expect. To use another port, start the bridge with `--port` and set the same port in Artisan under **Config > Port > WebSocket**. In Artisan 5, that menu item only appears after you choose **Config > Mode > Expert**.
 
 ```bash
 uv run main.py --port 8090
@@ -133,7 +133,7 @@ Artisan sends JSON messages to `ws://localhost:8080`.
 - **Write pacing.** Hardware writes are spaced at least 1.0 second apart based on previous execution timestamps.
 - **Command supersession.** A new command of a given type cancels any pending write of that same type.
 - **Telemetry echo confirmation.** `setFan`, `setHeater` and `pidOff` commands poll roaster telemetry notifications. If the roaster does not report the requested target within 5.0 seconds, the bridge retries the write once.
-- **Repeated readings.** After `pidOff`, `setHeater` 0, Stop or Reconnect, the bridge ignores a `setHeater` value that matches one of the last three heater readings it gave Artisan. The settings files before 0.1.2 made Artisan send such old readings back as commands.
+- **Repeated readings.** After `pidOff`, `setHeater` 0, Stop or Reconnect, the bridge ignores a `setHeater` value that matches one of the last three heater readings it gave Artisan. The settings files from before 30 December 2026 could make Artisan send such old readings back as commands.
 - **Accumulative stepping.** `fanStep` and `heaterStep` resolve relative to the latest pending target rather than lagging telemetry. Rapid button clicks accumulate accurately without losing intermediate steps.
 
 ## Troubleshooting from source
@@ -152,7 +152,7 @@ This message is harmless. Something other than Artisan, such as a browser tab or
 
 ### macOS is blocking Bluetooth
 
-macOS grants Bluetooth to the app that the bridge runs in, such as Terminal, and not to the bridge itself. Allow that app in **System Settings** → **Privacy & Security** → **Bluetooth**, then quit and reopen it.
+macOS grants Bluetooth to the app that the bridge runs in, such as Terminal, and not to the bridge itself. Allow that app in **System Settings > Privacy & Security > Bluetooth**, then quit and reopen it.
 
 ### Connection drops frequently
 

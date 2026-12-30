@@ -57,10 +57,11 @@ class WebSocketServer:
         self.command_handler: CommandHandler | None = None
         self.server: Server | None = None
 
-    def set_ble_client(self, ble_client: BLEClient) -> None:
+    def set_ble_client(self, ble_client: BLEClient) -> CommandHandler:
         self.ble_client = ble_client
         self.command_handler = CommandHandler(ble_client)
         ble_client.set_notification_callback(self.on_temperature_update)
+        return self.command_handler
 
     async def on_temperature_update(self) -> None:
         if not self.ble_client or not self.command_handler:
@@ -164,14 +165,9 @@ class WebSocketServer:
         )
         logger.info(f"Ready for Artisan at ws://{self.host}:{self.port}")
 
-    async def refuse_commands(self) -> None:
-        """Drop waiting commands and refuse new ones. Readings keep flowing."""
-        if self.command_handler:
-            self.command_handler.accepting_commands = False
-            await self.command_handler.cleanup_pending_commands()
-
     async def stop(self) -> None:
-        await self.refuse_commands()
+        if self.command_handler:
+            self.command_handler.refuse_commands("The bridge is stopping")
 
         if self.server:
             self.server.close()
