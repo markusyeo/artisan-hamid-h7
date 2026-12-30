@@ -5,6 +5,7 @@ import pytest
 pytest.importorskip("tkinter")
 
 from app import ACTION_BUTTONS, ROASTER_STATES, question_before, warning_for
+from src.ble_client import SWITCH_OFF
 from src.bridge import Action, State, Status
 
 ROASTING = Status(
@@ -31,8 +32,8 @@ def test_no_warning_during_a_normal_roast() -> None:
     ("change", "expected"),
     [
         # The heater comes first, even while the bridge is still searching.
-        ({"roaster_connected": False, "problem": "Roaster not found."}, "Turn it off at the"),
-        ({"roaster_connected": False, "heater": 0}, "may be on"),
+        ({"roaster_connected": False, "problem": "Roaster not found."}, SWITCH_OFF),
+        ({"roaster_connected": False, "heater": 0}, f"may be on. {SWITCH_OFF}"),
         (
             {
                 "roaster_connected": False,
@@ -47,8 +48,8 @@ def test_no_warning_during_a_normal_roast() -> None:
         ({"environment_temperature": 4036.0}, "air probe"),
         ({"has_reading": False}, "no readings. The heater was last at 60%. Press Reconnect"),
         ({"has_reading": False, "state": "stopping"}, "last at 60%."),
-        ({"heater_off_failed": True}, "did not confirm"),
-        ({"roaster_connected": False, "heater_off_waiting": True}, "also turns it off"),
+        ({"heater_off_failed": True}, SWITCH_OFF),
+        ({"roaster_connected": False, "heater_off_waiting": True}, f"{SWITCH_OFF} If the app"),
     ],
 )
 def test_warns_about_what_matters_most(change: dict[str, object], expected: str) -> None:
@@ -65,7 +66,7 @@ OFF = {"heater": 0, "heater_may_be_on": False}
         ("stop", {}, "at 60%. Stop turns it off"),
         ("stop", {"heater": 0}, "may be on. Stop turns it off"),
         ("reconnect", {}, "turns the heater off first"),
-        ("stop", LOST, "Turn it off at the roaster first"),
+        ("stop", LOST, SWITCH_OFF),
         ("reconnect", LOST, None),
         ("stop", OFF, None),
         ("reconnect", OFF, None),

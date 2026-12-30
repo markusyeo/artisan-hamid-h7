@@ -27,6 +27,9 @@ HEARTBEAT_IDLE_THRESHOLD_SECONDS = 20.0
 TELEMETRY_STALE_SECONDS = 30.0
 HEATER_OFF_ATTEMPTS = 2
 HEATER_OFF_CONFIRM_SECONDS = 4.0
+# What to do when the bridge can't turn the heater off. Don't suggest the roaster's
+# knobs: its firmware ignores them while PID is on, and PID stays on when Bluetooth drops.
+SWITCH_OFF = "Switch the roaster off at its power switch. This also stops the fan."
 
 
 def explain_ble_error(error: Exception) -> str:
@@ -175,8 +178,8 @@ class BLEClient:
                         self.problem = "Lost the connection to the roaster. Reconnecting..."
                         if self.heater_value > 0:
                             self.problem += (
-                                f" The heater was at {self.heater_value}% and stays there until"
-                                " something changes it. Check the roaster now."
+                                f" The heater was at {self.heater_value}% and stays there."
+                                f" {SWITCH_OFF}"
                             )
                         logger.warning(self.problem)
 

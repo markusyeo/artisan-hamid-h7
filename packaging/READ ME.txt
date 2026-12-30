@@ -2,7 +2,9 @@ HAMID H7 BRIDGE
 
 Connects a Hamid H7 or H7s coffee roaster to Artisan over Bluetooth.
 
-This app controls a real heater. Stay with the roaster whenever it is on.
+This app controls a real heater. Stay with the roaster while it is on. In an
+emergency, use the roaster's power switch. Its knobs do not work while it
+follows a curve.
 
 
 1. OPEN THE APP
@@ -61,7 +63,8 @@ roaster's PID, and the app refuses that at a lower fan speed. Artisan shows no
 message when that happens, but the log in the app's window does.
 
 After CHARGE, check that the heater follows the curve. After DROP, check that it
-reads 0.
+reads 0. If it does not, click Turn heater off in the app. If that does not
+work, switch the roaster off at its power switch.
 
 
 THE BUTTONS IN THE APP
@@ -81,10 +84,11 @@ the heat yourself.
 GOOD TO KNOW
 
 - Quitting the app turns the heater off. The fan keeps running.
-- If Bluetooth drops, the heater stays at its last setting and the app cannot
-  change it. Turn it off at the roaster. The app connects again by itself.
-- When the curve ends, or if Artisan closes during a roast, the heater stays
-  where it was. Press DROP before that, or set the heater yourself.
+- The heater stays on if Bluetooth disconnects during a roast, if the app
+  crashes, or if the computer goes to sleep or loses power. Switch the roaster
+  off at its power switch. This also stops the fan.
+- The heater also stays on when the curve ends, or when you close Artisan during
+  a roast. The app still works then, so click Turn heater off in the app.
 - If the roaster heats with the fan below 30%, the app turns the heater off.
 - Only one program can use the roaster at a time. If the app cannot find it,
   disconnect your phone and close other roasting apps.

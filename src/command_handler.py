@@ -333,9 +333,16 @@ class CommandHandler:
                 )
 
             target = "" if expected is None or command == "pidOff" else f"={expected}"
-            message = f"The roaster did not confirm {command}{target}. Check its screen."
-            if command == "setHeater" and self.ble_client.fan_value < MIN_FAN_WITH_PID:
-                message += f" It does not heat while the fan is below {MIN_FAN_WITH_PID}%."
+            message = f"The roaster did not confirm {command}{target}."
+            if expected == 0 and CONFIRMABLE_COMMANDS[command] == "heater_value":
+                message += (
+                    " If the heater does not read 0, switch the roaster off at its power switch."
+                    " This also stops the fan."
+                )
+            else:
+                message += " Check its screen."
+                if command == "setHeater" and self.ble_client.fan_value < MIN_FAN_WITH_PID:
+                    message += f" It does not heat while the fan is below {MIN_FAN_WITH_PID}%."
             logger.error(message)
         except Exception as e:
             logger.error(f"Error executing async command {method_name}: {e}")

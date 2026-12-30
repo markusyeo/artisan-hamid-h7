@@ -19,6 +19,7 @@ from tkinter import messagebox, ttk
 from tkinter.scrolledtext import ScrolledText
 
 from src import __version__
+from src.ble_client import SWITCH_OFF
 from src.bridge import DEFAULT_PORT, Action, Bridge, PortInUseError, State, Status
 from src.machine import PLAUSIBLE_CELSIUS
 
@@ -53,8 +54,8 @@ def question_before(action: Action, status: Status) -> str | None:
         if action == "reconnect":
             return None  # Only searches sooner. The connection is already gone.
         return (
-            "The heater may still be on. After Stop, the app no longer looks for the roaster, so"
-            " it can't turn the heater off. Turn it off at the roaster first."
+            f"The heater may still be on. {SWITCH_OFF}\n\nAfter Stop, the app no longer looks for"
+            " the roaster, so it can't turn the heater off."
         )
     heater = f"The heater is at {status.heater}%." if status.heater else "The heater may be on."
     if action == "stop":
@@ -74,18 +75,18 @@ def warning_for(status: Status) -> str | None:
     if status.heater_may_be_on and not status.roaster_connected:
         warning = (
             f"The heater was at {status.heater}% when the connection was lost, and it stays"
-            " there. Turn it off at the roaster."
+            f" there. {SWITCH_OFF}"
             if status.heater
             else "The connection was lost just after the heater or PID was turned on, so the"
-            " heater may be on. Turn it off at the roaster."
+            f" heater may be on. {SWITCH_OFF}"
         )
         if status.heater_off_waiting:
-            warning += " The app also turns it off as soon as it is connected again."
+            warning += " If the app connects again first, it turns the heater off."
         return warning
     if status.heater_off_failed:
         return (
             "The roaster did not confirm that the heater is off, so the app is still connected."
-            " Turn the heater off at the roaster."
+            f" {SWITCH_OFF}"
         )
     if status.roaster_connected and status.has_reading:
         low, high = PLAUSIBLE_CELSIUS
@@ -318,7 +319,7 @@ class Window:
         if self.bridge.heater_left_on:
             messagebox.showwarning(
                 APP_NAME,
-                "The heater could not be turned off from here. Turn it off at the roaster now.",
+                f"The app could not turn the heater off. {SWITCH_OFF}",
             )
         elif isinstance(self.thread.error, PortInUseError):
             messagebox.showerror(APP_NAME, str(self.thread.error))

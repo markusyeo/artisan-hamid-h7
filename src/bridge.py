@@ -5,7 +5,7 @@ from collections.abc import Coroutine
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from src.ble_client import BLEClient
+from src.ble_client import SWITCH_OFF, BLEClient
 from src.machine import Machine
 from src.websocket_server import WebSocketServer
 
@@ -171,8 +171,8 @@ class Bridge:
                     self.commands.accept_commands()
                 else:
                     logger.warning(
-                        "The roaster did not confirm that the heater is off. The bridge turns it"
-                        " off after reconnecting. Until then, turn it off at the roaster."
+                        f"The roaster did not confirm that the heater is off. {SWITCH_OFF}"
+                        " If the bridge connects again first, it turns the heater off."
                     )
                     self._after_heater_off = "carry on"
             await self._disconnect()
@@ -198,8 +198,8 @@ class Bridge:
         is_off = await self._turn_heater_off()
         if not is_off and self.ble_client.status != "Connected":
             logger.error(
-                "The connection dropped before the roaster confirmed that the heater is off. Turn"
-                " it off at the roaster. The bridge keeps looking for the roaster to turn it off."
+                "The connection dropped before the roaster confirmed that the heater is off."
+                f" {SWITCH_OFF} If the bridge connects again first, it turns the heater off."
             )
             self._after_heater_off = then
             return
@@ -215,7 +215,7 @@ class Bridge:
             self._heater_off_failed = True
             logger.error(
                 "The roaster did not confirm that the heater is off, so the bridge stays"
-                " connected. Turn the heater off at the roaster."
+                f" connected. {SWITCH_OFF}"
             )
         self.commands.accept_commands()
 
@@ -265,5 +265,5 @@ class Bridge:
             self.heater_left_on = True
             logger.error(
                 "The heater may still be on, and could not be turned off from here. Its last"
-                f" reading was {ble.heater_value}%. Turn it off at the roaster now."
+                f" reading was {ble.heater_value}%. {SWITCH_OFF}"
             )
