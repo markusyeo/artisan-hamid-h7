@@ -283,6 +283,21 @@ async def test_unconfirmed_command_is_retried(monkeypatch: pytest.MonkeyPatch) -
     assert fake.calls == [("set_heater", 40), ("set_heater", 40)]
 
 
+@pytest.mark.parametrize("off", [("setHeater", 0), ("pidOff", None)])
+async def test_names_the_power_switch_when_the_heater_stays_on(
+    off: tuple[str, Any], monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setattr(command_handler, "CONFIRMATION_TIMEOUT_SECONDS", 0.05)
+    monkeypatch.setattr(command_handler, "CONFIRMATION_POLL_SECONDS", 0.01)
+    handler, fake = make_handler(echo=False)
+    fake.heater_value = 60
+    fake.fan_value = 20  # With PID on, a slow fan does not cut the heater.
+    await handler.process_command(*off)
+    await drain(handler)
+    assert "power switch" in caplog.messages[-1]
+    assert "does not heat" not in caplog.messages[-1]
+
+
 async def test_simple_command_not_retried_when_send_succeeds() -> None:
     handler, fake = make_handler()
     fake.fan_value = 50
