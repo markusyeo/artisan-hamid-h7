@@ -99,7 +99,7 @@ Keep these when you change the bridge. The points about the firmware come from r
 - **PID targets are refused after PID was turned off,** until `pidOn`. Artisan keeps sending them, and one would turn the heater back on if the roaster had missed the command to turn PID off. Targets above 250 °C are always refused.
 - **Web pages can't connect.** Only programs on the same computer can control the roaster.
 
-The bridge can't cover these: Bluetooth dropping (the firmware has no timeout that we could find), a missed command to turn PID on, and targets that stop when the curve ends or Artisan closes. In each case, the heater stays at its last setting.
+The bridge can't cover these: Bluetooth dropping (the firmware has no timeout that we could find), a missed command to turn PID on, and targets that stop when the curve ends or Artisan closes. In each case, the heater stays at its last setting. While PID is on, the firmware also skips the code that reads the heater and fan knobs, and losing the Bluetooth connection doesn't turn PID off. Only the power switch then turns the heater off.
 
 ## WebSocket command protocol
 

@@ -5,7 +5,7 @@
 You need to [set up the bridge and Artisan](setup.md) first.
 
 > [!WARNING]
-> Stay with the roaster whenever it is on, and be ready to turn the heater off at the roaster. Do your first try with no beans.
+> Stay with the roaster whenever it is on, and be ready to switch it off at its power switch. While it follows a curve, its own knobs don't work. Do your first try with no beans.
 
 ## 1. Connect
 
@@ -47,7 +47,7 @@ To take over from the curve, click **Heat 0**, wait until the heater reads 0, an
 ## 5. Finish
 
 1. Click **DROP** when you release the beans, and before the curve ends. DROP turns the heater off.
-2. **Check that the heater reading on the right is 0.** If it isn't, turn the heater off at the roaster. The slider on the left can show an old value for a while.
+2. **Check that the heater reading on the right is 0.** If it isn't, click **Turn heater off** in the bridge app. If it still isn't 0, switch the roaster off at its power switch. The slider on the left can show an old value for a while.
 3. Let the fan cool the roaster. **COOL END** sets the fan to 100%. When the roaster is cool, click **Fan 0**.
 4. Click **OFF** in Artisan, then **Quit** in the bridge app.
 

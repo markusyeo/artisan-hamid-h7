@@ -5,7 +5,7 @@ Connects a Hamid H7 or H7s coffee roaster to [Artisan](https://artisan.tools), t
 [![Latest release](https://img.shields.io/github/v/release/markusyeo/artisan-hamid-h7)](https://github.com/markusyeo/artisan-hamid-h7/releases/latest) [![Build](https://github.com/markusyeo/artisan-hamid-h7/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/markusyeo/artisan-hamid-h7/actions/workflows/build.yml) [![MIT license](https://img.shields.io/github/license/markusyeo/artisan-hamid-h7)](LICENSE)
 
 > [!WARNING]
-> This app controls a real heater. Stay with the roaster whenever it is on, and be ready to turn the heater off at the roaster. Do your first try with no beans. If Bluetooth drops, [the heater stays on](#when-the-heater-stays-on).
+> This app controls a real heater. Stay with the roaster whenever it is on, and be ready to switch it off at its power switch. Do your first try with no beans. If Bluetooth drops, [the heater stays on](#when-the-heater-stays-on), and the roaster's own knobs may not turn it off.
 
 ## Start here
 
@@ -26,7 +26,7 @@ Connects a Hamid H7 or H7s coffee roaster to [Artisan](https://artisan.tools), t
 2. In Artisan, choose **Config > Mode > Expert**, then **Help > Load Settings**, and pick `Hamid H7.aset` from the unzipped folder. You do this once. If you use Artisan with another roaster too, choose **Help > Save Settings** first.
 3. Turn the roaster on and wait until the app shows **Connected**. Then click **ON** in Artisan and check that the temperatures show.
 4. Set the fan to 30% or more and preheat with the heat buttons. Click **START**, add the beans, and click **CHARGE**.
-5. Click **DROP** when you release the beans, and before the curve ends. Check that the heater reads 0. If it doesn't, turn it off at the roaster.
+5. Click **DROP** when you release the beans, and before the curve ends. Check that the heater reads 0. If it doesn't, switch the roaster off at its power switch.
 
 The [setup](docs/setup.md) and [roasting](docs/roast.md) pages have pictures of each step.
 
@@ -36,10 +36,12 @@ In these cases the heater stays at its last setting, and you have to act.
 
 | What happens | What to do |
 | --- | --- |
-| Bluetooth drops | Turn the heater off at the roaster. The app connects again by itself, but it doesn't change the heater |
-| The bridge app crashes, or the computer sleeps or loses power | Turn the heater off at the roaster |
+| Bluetooth drops | **Switch the roaster off at its power switch.** The app connects again by itself, but it doesn't change the heater |
+| The bridge app crashes, or the computer sleeps or loses power | **Switch the roaster off at its power switch** |
 | The curve ends before you click DROP | Click **DROP**, or set the heat yourself |
 | Artisan closes during a roast | Click **Turn heater off** in the bridge app |
+
+**Don't rely on the roaster's knobs.** While the roaster follows a curve, it ignores its heater and fan knobs, and only the power switch turns the heater off. The switch also stops the fan. We found this by reading the roaster's original firmware, and haven't tried it on a real roaster.
 
 Nothing cuts the heater if the roaster gets too hot. We found no such cut-off in the roaster's original firmware, and this app doesn't have one.
 
@@ -68,7 +70,7 @@ The app isn't signed with a paid certificate. [Set up](docs/setup.md#2-open-the-
 <details>
 <summary><b>The temperatures stop during a roast</b></summary>
 
-Click **Reconnect** in the bridge app. If the app says that the heater may be on, turn it off at the roaster. After Reconnect the roast no longer follows its curve, so set the heat yourself.
+Click **Reconnect** in the bridge app. If the app says that the heater may be on, switch the roaster off at its power switch. The knobs don't work while it follows a curve. After Reconnect the roast no longer follows its curve, so set the heat yourself.
 
 </details>
 
@@ -121,7 +123,7 @@ Check that you loaded a curve and that the fan is at 30% or more, then read the 
 <details>
 <summary><b>The heater turns back on after DROP</b></summary>
 
-Turn it off at the roaster, then load the settings file from the latest release. To keep your own Artisan settings, [untick two boxes instead](artisan/README.md#the-heater-turns-back-on-after-drop).
+Click **Turn heater off** in the bridge app. If the heater still doesn't read 0, switch the roaster off at its power switch. Then load the settings file from the latest release. To keep your own Artisan settings, [untick two boxes instead](artisan/README.md#the-heater-turns-back-on-after-drop).
 
 </details>
 
