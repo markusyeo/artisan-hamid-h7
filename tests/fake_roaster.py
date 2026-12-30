@@ -14,6 +14,7 @@ from types import SimpleNamespace
 from typing import Any, ClassVar
 
 import pytest
+from bleak.exc import BleakError
 
 from src import ble_client
 
@@ -31,9 +32,17 @@ class FakeRoaster:
         self.bean = 25.0
         self.received: list[str] = []
         self.connected = asyncio.Event()
+        self.connections: list[FakeBleakClient] = []
+        # Faults to simulate, off by default.
+        self.misses: set[str] = set()  # Commands it does not notice.
+        self.drops_on: str | None = None  # The command during which the link drops.
+        self.can_close = asyncio.Event()  # Clear it for a link that is slow to close.
+        self.can_close.set()
 
     def receive(self, command: str) -> None:
         self.received.append(command)
+        if command in self.misses:
+            return
         name, *args = command.split(",")
         if name == "PID" and args[0] == "SV":
             if self.pid:
@@ -59,8 +68,10 @@ class FakeBleakClient:
     def __init__(self, device: Any, disconnected_callback: Any) -> None:
         self.roaster = FakeRoaster.current
         self.is_connected = False
+        self.stuck = False  # Whether the link looks connected but carries nothing.
         self.disconnected_callback = disconnected_callback
         self._notifier: asyncio.Task[None] | None = None
+        self.roaster.connections.append(self)
         self.services = [
             SimpleNamespace(
                 characteristics=[
@@ -75,6 +86,12 @@ class FakeBleakClient:
         return self
 
     async def __aexit__(self, *_: Any) -> None:
+        await self.roaster.can_close.wait()
+        self.drop()
+
+    def drop(self) -> None:
+        if not self.is_connected:
+            return
         self.is_connected = False
         if self._notifier:
             self._notifier.cancel()
@@ -83,7 +100,8 @@ class FakeBleakClient:
     async def start_notify(self, _: Any, callback: Any) -> None:
         async def notify() -> None:
             while self.is_connected:
-                await callback(None, self.roaster.reading())
+                if not self.stuck:
+                    await callback(None, self.roaster.reading())
                 await asyncio.sleep(self.roaster.interval)
 
         self._notifier = asyncio.create_task(notify())
@@ -91,7 +109,14 @@ class FakeBleakClient:
 
     async def write_gatt_char(self, _: Any, data: bytearray, response: bool) -> None:
         assert self.is_connected, "wrote to the roaster after disconnecting"
-        self.roaster.receive(data.decode().removesuffix("\n"))
+        if self.stuck:
+            await asyncio.Event().wait()
+        command = data.decode().removesuffix("\n")
+        if command == self.roaster.drops_on:
+            self.roaster.drops_on = None
+            self.drop()
+            raise BleakError("disconnected")
+        self.roaster.receive(command)
 
 
 def install(monkeypatch: pytest.MonkeyPatch, interval: float = 1.0) -> FakeRoaster:

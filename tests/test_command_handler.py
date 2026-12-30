@@ -228,7 +228,7 @@ async def test_no_stepping_without_a_recent_reading() -> None:
 
 async def test_nothing_but_readings_once_stopping() -> None:
     handler, fake = make_handler()
-    handler.accepting_commands = False
+    handler.refuse_commands("Stopping")
     assert (await handler.process_command("setHeater", 50))["status"] == "error"
     assert (await handler.process_command("getData"))["status"] == "success"
     assert fake.calls == []
@@ -383,6 +383,6 @@ async def test_cleanup_cancels_pending_commands() -> None:
     handler, fake = make_handler()
     fake.send_delay = 1.0
     await handler.process_command("setFan", 40)
-    await handler.cleanup_pending_commands()
+    handler.refuse_commands("Stopping")
     assert handler._pending_commands == {}
     assert fake.calls == []

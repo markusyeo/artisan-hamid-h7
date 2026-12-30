@@ -1,23 +1,28 @@
-This version fixes a heater fault. **If you used an earlier version, load the new `Hamid H7.aset` in Artisan again**, even if everything seemed to work.
+This is the first stable version. It connects a Hamid H7 or H7s to Artisan over Bluetooth, without Python or a terminal. Download the zip for your computer and follow `READ ME.txt` inside it.
 
-With the old settings file, the heater could turn back on after DROP. Artisan was set to send the roaster's own heater readings back to it as commands, starting 45 seconds after you last pressed a heater button. If you'd rather keep your own Artisan settings, choose Config > Events > Quantifiers and untick Action for Fan and Heat. In Artisan 4 and 5, choose Config > Mode > Expert first.
+> [!WARNING]
+> This app controls a real heater. Stay with the roaster whenever it is on, and be ready to turn the heater off at the roaster.
 
-## What changed
+> [!IMPORTANT]
+> **Did you download this app before 30 December 2026?** Download it again, even if yours says 0.1.0, 0.1.1 or 0.1.2. This release replaces all of them. Then load the new `Hamid H7.aset` in Artisan. With the older settings files, the heater could turn back on after DROP.
 
-- **DROP:** the new settings file no longer sends readings back, and Artisan's own PID now also stops at DROP. The app blocks old readings too, in case you still use an old file.
-- **Missed commands:** if the heater doesn't read 0 after DROP, the app sends the command again.
-- **Quitting right after a heater button:** the app now turns the heater off even if the last reading still says 0. If it can't, it tells you.
-- **Low fan:** if the roaster heats with the fan below 30%, the app turns the heater and PID off.
-- **Setup steps:** preheat with only ON pressed, and click START just before CHARGE. Otherwise Artisan sends the curve's temperatures late.
+## The buttons
+
+- **Stop** turns the heater off, checks that it reads 0, and disconnects. The app stays open, and another app can use the roaster.
+- **Start** finds the roaster and connects again. If you pressed Stop while the connection was lost and the heater was on, Start turns it off.
+- **Reconnect** drops the connection and makes a new one. Use it when the readings stop. If the heater is on, the app turns it off first, or as soon as it is connected again if the old connection is stuck.
+- **Turn heater off** is for when Artisan stops responding. No button turns the heater on. Do that in Artisan.
+
+The app asks first if the heater may be on when you press Stop or Reconnect. Artisan stays connected all the time. It shows no temperatures while the roaster is disconnected, and they come back by themselves.
+
+After Stop or Reconnect, the roast no longer follows its curve. Set the heat yourself until you finish.
 
 ## What isn't covered
 
-- **Bluetooth drops:** the heater stays at its last setting. Turn it off at the roaster.
+- **Bluetooth drops:** the heater stays at its last setting. Turn it off at the roaster. The app connects again by itself and leaves the heater as it was. Only if the connection drops while Stop or Reconnect is turning the heater off does it finish that once it is connected again.
 - **The curve ends, or Artisan closes during a roast:** the heater stays where it was, because the roaster's PID only adjusts it when Artisan sends a new target. Press DROP before the curve ends, or set the heater yourself.
 - **The roaster misses the command that turns PID on:** the heater stays at its manual setting, and the app can't tell. After CHARGE, check that the heater follows the curve.
 - **No over-temperature cut-off:** we found none in the roaster's firmware, and the app doesn't have one either.
-
-**This app controls a real heater. Stay with the roaster whenever it is on**, and be ready to turn the heater off at the roaster.
 
 ## Downloads
 
@@ -32,4 +37,6 @@ The app isn't signed with a paid certificate, so macOS and Windows warn you the 
 
 ## What has been tested
 
-These fixes have only been tested with a simulated roaster, using the real Artisan (5.0.1 development version). The 0.1.1 settings file also loaded and worked in Artisan 2.8.4, 2.10.4, 3.0.2, 3.2.0, 3.4.0, 4.0.2, 4.2.0 and 5.0.0, apart from the DROP fault. The Mac app (Apple silicon) was tried on one real Hamid H7 as version 0.1.0. The Windows, Linux and Intel Mac apps have only passed automated checks. For your first try, use an empty chamber.
+Start, Stop and Reconnect have only been tested with a simulated roaster, using the real Artisan (5.0.1 development version) in the middle of a roast. That includes a connection that drops while the heater is being turned off, and one that is stuck.
+
+An earlier build of the Mac app (Apple silicon) was tried on one real Hamid H7, and quitting it turned the heater off. The Windows, Linux and Intel Mac apps have only passed automated checks. For your first try, use an empty chamber.

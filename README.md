@@ -148,7 +148,7 @@ Artisan sends JSON messages to `ws://localhost:8080`.
 - **Write pacing.** Hardware writes are spaced at least 1.0 second apart based on previous execution timestamps.
 - **Command supersession.** A new command of a given type cancels any pending write of that same type.
 - **Telemetry echo confirmation.** `setFan`, `setHeater` and `pidOff` commands poll roaster telemetry notifications. If the roaster does not report the requested target within 5.0 seconds, the bridge retries the write once.
-- **Repeated readings.** After `pidOff` or `setHeater` 0, the bridge ignores a `setHeater` value that matches one of the last three heater readings it gave Artisan. The settings files before 0.1.2 made Artisan send such old readings back as commands.
+- **Repeated readings.** After `pidOff` or `setHeater` 0, the bridge ignores a `setHeater` value that matches one of the last three heater readings it gave Artisan. The settings files from before 30 December 2026 could make Artisan send such old readings back as commands.
 - **Accumulative stepping.** `fanStep` and `heaterStep` resolve relative to the latest pending target rather than lagging telemetry. Rapid button clicks accumulate accurately without losing intermediate steps.
 
 ## Optional firmware patch
