@@ -38,8 +38,8 @@ Choose Help > Load Settings and pick "Hamid H7.aset" from this folder. If you
 already use Artisan with another roaster, choose Help > Save Settings first, so
 you can go back.
 
-IF YOU USED VERSION 0.1.1 OR EARLIER, LOAD THE NEW FILE AGAIN. With the old
-file, the heater could turn back on after DROP.
+IF YOU DOWNLOADED THIS APP BEFORE 30 DECEMBER 2026, LOAD THE NEW FILE AGAIN.
+With the old file, the heater could turn back on after DROP.
 
 Keep Artisan in Celsius. In Fahrenheit, it sends PID targets the roaster
 misreads.

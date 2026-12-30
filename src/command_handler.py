@@ -244,7 +244,7 @@ class CommandHandler:
     def _refuse_old_reading(self, value: float) -> dict[str, Any] | None:
         """Refuse to turn the heater back on because of a reading from before it was off.
 
-        The Artisan settings files before 0.1.2 made Artisan send each new heater
+        The Artisan settings files from before 30 December 2026 could make Artisan send each new heater
         reading back as a command. After a request to turn the heater off, that
         turned it on again, because the readings lag behind.
         """
