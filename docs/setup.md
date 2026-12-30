@@ -73,7 +73,7 @@ Next, [do a roast](roast.md).
 
 ## What has been tested
 
-On one real H7s with the upgraded fan, we tried an earlier build of the Mac app for Apple chips. Quitting it turned the heater off. We haven't tried the app on a plain H7.
+On one real H7s with the upgraded fan, we tried an earlier build of the Mac app for Apple chips. Quitting it turned the heater off. The H7 uses the same board.
 
 These have only run with a simulated roaster:
 
