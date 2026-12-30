@@ -11,9 +11,9 @@ Hamid H7 Bridge is a small app that connects a Hamid H7 or H7s coffee roaster to
 
 ## Start here
 
-1. [Set up the app and Artisan](docs/setup.md). You do this once.
-2. [Do a roast](docs/roast.md). Try it with no beans first.
-3. [Draw your own roast curve](artisan/CURVE_EDIT.md), if you want one.
+1. [Set up the app and Artisan](docs/setup.md)
+2. [Do a roast](docs/roast.md)
+3. [Draw your own roast curve](artisan/CURVE_EDIT.md)
 
 ## When to use the power switch
 
@@ -27,9 +27,7 @@ Switch the roaster off at its power switch. This also stops the fan.
 
 The heater also stays on when the curve ends, or when you close Artisan during a roast. The app still works then, so click **Turn heater off** in the app.
 
-The roaster doesn't switch its heater off by itself when it gets too hot. We found no such limit in its firmware, and this app has none.
-
-We know about the knobs from reading the firmware. We haven't tried this on a real roaster.
+Neither the roaster's firmware nor this app has a limit that we know of to switch the heater off when it gets too hot.
 
 ## Fix a problem
 
@@ -41,7 +39,7 @@ We know about the knobs from reading the firmware. We haven't tried this on a re
 
 ## More
 
-- [Firmware patch](https://github.com/markusyeo/hamid-h7-firmware). You don't need it. It makes the temperature steps finer, about 0.25 °C instead of 1 °C.
+- [Optional firmware patch](https://github.com/markusyeo/hamid-h7-firmware) for temperature steps of about 0.25 °C instead of 1 °C
 - [What has been tested](docs/setup.md#what-has-been-tested)
 - [Developer guide](docs/development.md)
 - [MIT license](LICENSE)

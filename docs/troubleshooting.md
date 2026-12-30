@@ -4,14 +4,12 @@
 
 ## The app can't find the roaster
 
-Try these in order.
-
 1. Turn the roaster on, and move the computer close to it.
 2. Turn on Bluetooth on the computer.
 3. Disconnect your phone from the roaster, and close other roasting apps. The roaster connects to one app at a time.
 4. On a Mac, open **System Settings > Privacy & Security > Bluetooth** and turn on Hamid H7 Bridge. Then quit the app and open it again.
 
-If it still doesn't work, check that the computer has Bluetooth 4.0 or later, which is also called Bluetooth Low Energy. Microsoft explains [how to check on Windows](https://support.microsoft.com/windows/what-bluetooth-version-is-on-my-pc-f5d4cff7-c00d-337b-a642-d2d23b082793).
+If it still doesn't work, check that the computer has Bluetooth 4.0 or later, also called Bluetooth Low Energy. See [how to check on Windows](https://support.microsoft.com/windows/what-bluetooth-version-is-on-my-pc-f5d4cff7-c00d-337b-a642-d2d23b082793).
 
 ## The temperatures stop during a roast
 
@@ -25,7 +23,7 @@ The heat buttons can still work, so turn the heat off first.
 
 1. Check that the app shows the roaster as Connected.
 2. Click **ON** in Artisan.
-3. Load `Hamid H7.aset` from the latest release again. The [setup page](setup.md#3-load-the-settings-into-artisan) shows how.
+3. Load `Hamid H7.aset` from the latest release again, as in [setup](setup.md#3-load-the-settings-into-artisan).
 
 ## The heater doesn't follow the curve
 
@@ -45,7 +43,7 @@ To keep your own Artisan settings, [change two boxes instead](../artisan/README.
 
 ## The app says that port 8080 is in use
 
-Another copy of the app is probably open. Close it, then open the app again.
+Close any other copy of the app, then open the app again.
 
 ## Something else
 

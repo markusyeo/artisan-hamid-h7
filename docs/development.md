@@ -1,7 +1,5 @@
 # Developer guide
 
-How to run the bridge from source, change it, and release it. To just use it, follow the [README](../README.md).
-
 The bridge talks to the roaster over Bluetooth Low Energy (BLE), and serves Artisan over a WebSocket on `localhost:8080`.
 
 ```
@@ -15,7 +13,7 @@ A [built-in Artisan driver](https://github.com/markusyeo/artisan/tree/hamid-h7-b
 
 ## Requirements
 
-- Python 3.10 or newer (managed automatically by uv).
+- Python 3.10 or newer.
 - [uv package manager](https://docs.astral.sh/uv/).
 - Hamid H7 or H7s coffee roaster.
 - Bluetooth Low Energy adapter on Windows, macOS, or Linux.
@@ -31,8 +29,6 @@ cd artisan-hamid-h7
 uv sync
 ```
 
-`uv sync` creates a virtual environment in `.venv` and installs all runtime and development packages automatically.
-
 ## Usage
 
 To start the bridge, run:
@@ -41,7 +37,7 @@ To start the bridge, run:
 uv run main.py
 ```
 
-When started, the bridge performs the following startup sequence:
+The bridge then:
 
 1. Starts the WebSocket server on `localhost:8080`.
 2. Scans for Bluetooth Low Energy devices with names starting with `MATCHBOX`.
@@ -77,16 +73,6 @@ uv run main.py --log-level debug
 ```
 
 Available levels: `debug`, `info`, `warning`, `error`, `critical`, and `none`. The default level is `info`.
-
-## Features
-
-- **Artisan WebSocket server.** Listens on `localhost:8080` and streams live temperature data.
-- **Automatic BLE management.** Scans for `MATCHBOX*` devices, establishes connections, and reconnects with exponential backoff.
-- **Hardware control.** Controls heater power, fan speed, and PID target temperature.
-- **Live telemetry.** Streams Bean Temperature (BT) and Environment Temperature (ET) readings every second.
-- **Connection keepalive.** Sends periodic background writes to prevent roaster idle disconnects.
-- **Missing readings.** Shows missing values in Artisan when readings stop, instead of the last ones.
-- **Write pacing.** Leaves at least 1 second between writes, so that the roaster's buffer doesn't overflow.
 
 ## Heater safety rules in the code
 
@@ -150,7 +136,7 @@ lsof -nP -iTCP:8080 -sTCP:LISTEN
 
 ### "Ignored a connection that was not a WebSocket client"
 
-This message is harmless. Something other than Artisan, such as a browser tab or a port check, opened the port and closed it again. Earlier versions printed a long `opening handshake failed` traceback for the same event.
+Something other than Artisan, such as a browser tab or a port check, opened the port and closed it again. You can ignore it.
 
 ### macOS is blocking Bluetooth
 

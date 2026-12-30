@@ -2,13 +2,11 @@
 
 [Back to the start page](../README.md)
 
-A curve tells the roaster which bean temperature to reach at each moment. Start from the sample curve, or from any roast you saved, and change it in Artisan's Designer. You don't need the roaster for this.
-
-The pictures show Artisan 5 on Linux. Mac and Windows look slightly different.
+A curve tells the roaster which bean temperature to reach at each moment. You can draw one without the roaster connected.
 
 ## 1. Open a curve
 
-Choose **File > Open** and pick a curve, such as [`Reference Curve (no fan).alog`](Reference%20Curve%20(no%20fan).alog). To download that file, open the link and click **Download raw file** above the text.
+Choose **File > Open** and pick a roast you saved, or the sample curve [`Reference Curve (no fan).alog`](Reference%20Curve%20(no%20fan).alog). To download that file, open the link and click **Download raw file** above the text.
 
 ## 2. Open the Designer
 
@@ -43,4 +41,4 @@ The bridge ignores targets above 250 °C.
 
 ## 5. Use it
 
-Load the curve before your next roast. The [roasting page](../docs/roast.md#2-choose-a-curve-or-roast-by-hand) shows how. Try a new curve without beans first.
+[Load the curve](../docs/roast.md#2-choose-a-curve-or-roast-by-hand) before your next roast. Try a new curve without beans first.

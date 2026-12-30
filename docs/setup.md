@@ -22,7 +22,7 @@ To see which chip your Mac has, open the Apple menu and choose **About This Mac*
 
 ## 2. Open the app
 
-Mac and Windows warn you the first time, because we haven't paid for a signing certificate.
+The app isn't signed, so Mac and Windows warn you the first time you open it.
 
 ### On a Mac
 
@@ -50,7 +50,7 @@ Turn the roaster on. After a few seconds, the app shows it as Connected. If it d
 
 ## 3. Load the settings into Artisan
 
-If you also use Artisan with another roaster, choose **Help > Save Settings** first. You can load that file later to go back.
+If you also use Artisan with another roaster, choose **Help > Save Settings** first. Load that file to go back.
 
 1. Choose **Config > Mode > Expert**. If your Artisan has no Mode menu, skip this step.
 
@@ -69,17 +69,17 @@ Keep Artisan in Celsius. The roaster reads every target temperature as Celsius.
 > [!IMPORTANT]
 > If you downloaded the app before 30 December 2026, download it again and load the new settings file. With the older files, the heater could turn back on after DROP.
 
-Now you can [do a roast](roast.md).
+Next, [do a roast](roast.md).
 
 ## What has been tested
 
 On one real H7, we tried an earlier build of the Mac app for Apple chips. Quitting it turned the heater off.
 
-These have only run with a simulated roaster, not a real one:
+These have only run with a simulated roaster:
 
 - The Start, Stop and Reconnect buttons.
 - The current settings file. We did full roasts with it in Artisan 5. An earlier file with nearly the same content worked in Artisan 2.8.4 to 5.0.
 
 The Windows, Linux and Intel Mac apps have only passed automatic checks.
 
-We took the pictures of Artisan on Linux with a simulated roaster, and added the orange outlines. Your windows look slightly different.
+The warning that the knobs don't work while the roaster follows a curve comes from reading the firmware. We haven't tried it on a real roaster.

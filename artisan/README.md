@@ -1,6 +1,6 @@
 # Artisan files for the Hamid H7 and H7s
 
-To set up Artisan, follow the steps with pictures in the [setup guide](../docs/setup.md). This page explains what each file is for. You need Artisan 2.8.4 or later.
+To load these files, follow the [setup guide](../docs/setup.md).
 
 > [!IMPORTANT]
 > If you loaded a settings file before 30 December 2026, load the new one. With the older files, the heater could turn back on after DROP. You can also [fix your own settings](#the-heater-turns-back-on-after-drop).
@@ -9,7 +9,7 @@ To set up Artisan, follow the steps with pictures in the [setup guide](../docs/s
 
 | File | What it is for |
 | --- | --- |
-| [`machines/Hamid/H7_H7s.aset`](machines/Hamid/H7_H7s.aset) | Start with this one. It adds the roaster, buttons and sliders, and leaves your colors and other preferences alone. The download has the same file, called `Hamid H7.aset`. |
+| [`machines/Hamid/H7_H7s.aset`](machines/Hamid/H7_H7s.aset) | Use this one for a normal setup. It adds the roaster, buttons and sliders, and leaves your colors and other preferences alone. The download has the same file, called `Hamid H7.aset`. |
 | [`hamid-h7 (no fan).aset`](hamid-h7%20(no%20fan).aset) | The same controls plus a complete set of Artisan preferences, including colors. It replaces your own. |
 | [`Reference Curve (no fan).alog`](Reference%20Curve%20(no%20fan).alog) | A sample roast to load as a template. |
 

@@ -28,7 +28,7 @@ With a curve, the roaster changes its own heat to match the bean temperature in 
 
 <p><img src="images/template.png" width="640" alt="The TEMPLATE panel on Artisan's start screen, with the Load button"></p>
 
-The sample curve starts with a cold roaster at 36 °C, so don't preheat for it. It reaches 199 °C after 8 minutes. It is an example, not a recipe for your beans.
+The sample curve starts with a cold roaster at 36 °C, so don't preheat for it. It reaches 199 °C after 8 minutes.
 
 To roast by hand, don't load a curve. If one is loaded, click **Clear**.
 
@@ -59,7 +59,7 @@ To take over from the curve, click **Heat 0** and wait until the heater reads 0.
 
 <p><img src="images/drop.png" width="800" alt="Artisan after pressing DROP, with the heater reading 0"></p>
 
-To keep the roast, choose **File > Save**. You can load it as a curve next time.
+To keep the roast, choose **File > Save**. A saved roast can be loaded as a curve.
 
 ## The buttons in the app
 
