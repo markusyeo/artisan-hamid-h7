@@ -53,35 +53,62 @@ While the roaster is connected, you can turn the heater off with **DROP** or **H
 <details>
 <summary><b>The app can't find the roaster</b></summary>
 
-Check that the roaster is on and close by, and that Bluetooth is on. Only one program can use the roaster at a time, so disconnect your phone and close other roasting apps. On a Mac, also check that **System Settings > Privacy & Security > Bluetooth** allows the app.
+- Make sure the roaster is on and you are near it.
+- Turn on your computer's Bluetooth. It must support **Bluetooth Low Energy** (Bluetooth 4.0 or later).
+- Disconnect your phone from the roaster, and close other roasting apps. Only one can connect at a time.
+
+**Mac**
+
+- Open **System Settings > Privacy & Security > Bluetooth** and turn on **Hamid H7 Bridge**. Then quit the app and open it again.
+
+**Windows**
+
+- To see your Bluetooth version, open **Device Manager > Bluetooth**, right-click your Bluetooth adapter, and choose **Properties > Advanced**. The [LMP number](https://support.microsoft.com/windows/what-bluetooth-version-is-on-my-pc-f5d4cff7-c00d-337b-a642-d2d23b082793) must be 6 or higher.
+
+**Linux**
+
+- Run `bluetoothctl --version`. You need BlueZ 5.55 or later.
 
 </details>
 
 <details>
 <summary><b>The temperatures stop during a roast</b></summary>
 
-Click **Reconnect** in the bridge app. If the app says that the heater may be on, switch the roaster off at its power switch. The knobs don't work while it follows a curve. After Reconnect the roast no longer follows its curve, so set the heat yourself.
+1. Click **Reconnect** in the bridge app.
+2. If the app says that the heater may be on, switch the roaster off at its power switch. Its knobs don't work while it follows a curve.
+3. When the temperatures are back, set the heat yourself. The roast no longer follows its curve.
 
 </details>
 
 <details>
 <summary><b>The heater doesn't follow the curve after CHARGE</b></summary>
 
-Check that you loaded a curve and that the fan is at 30% or more, then read the log in the bridge app. If the app refused, raise the fan and set the heat yourself for this roast.
+- Check that you loaded a curve in Artisan.
+- Check that the fan is at 30% or more.
+- Read the log in the bridge app. If the app refused to follow the curve, the log says why.
+
+For this roast, raise the fan and set the heat yourself.
 
 </details>
 
 <details>
 <summary><b>The heater turns back on after DROP</b></summary>
 
-Click **Turn heater off** in the bridge app. If the heater still doesn't read 0, switch the roaster off at its power switch. Then load the settings file from the latest release. To keep your own Artisan settings, [untick two boxes instead](artisan/README.md#the-heater-turns-back-on-after-drop).
+1. Click **Turn heater off** in the bridge app.
+2. If the heater still doesn't read 0, switch the roaster off at its power switch.
+3. Before the next roast, load the settings file from the latest release. To keep your own Artisan settings, [untick two boxes instead](artisan/README.md#the-heater-turns-back-on-after-drop).
 
 </details>
 
 <details>
 <summary><b>Do I need to change the firmware?</b></summary>
 
-No. The bridge works with the original firmware. There is an optional [firmware patch for the H7](https://github.com/markusyeo/hamid-h7-firmware). It makes the temperature steps finer, about 0.25 °C instead of 1 °C. You still need this bridge with it. A failed install may need soldering to fix, so read its [risks and steps](https://github.com/markusyeo/hamid-h7-firmware#use-it) first.
+No. The bridge works with the original firmware.
+
+There is an optional [firmware patch](https://github.com/markusyeo/hamid-h7-firmware) for finer temperature steps, about 0.25 °C instead of 1 °C.
+
+- You still need this bridge with it.
+- A failed install may need soldering to fix. Read its [risks and steps](https://github.com/markusyeo/hamid-h7-firmware#use-it) first.
 
 </details>
 

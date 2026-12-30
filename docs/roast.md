@@ -9,9 +9,11 @@ You need to [set up the bridge and Artisan](setup.md) first.
 
 ## 1. Connect
 
-Open the bridge app and wait for **Connected**. Then click **ON** in Artisan. The readings appear on the right. **ET** is the air temperature and **BT** is the bean temperature.
+1. Open the bridge app and wait for **Connected**.
+2. Click **ON** in Artisan.
+3. **Check that the temperatures show on the right before you turn on the heat.** The heat buttons can work even when the readings don't. If no temperatures show, load `Hamid H7.aset` from the latest release again.
 
-**Check that the temperatures show before you turn on the heat.** The heat buttons can work even when the readings don't. If no temperatures show, load `Hamid H7.aset` from the latest release again.
+**ET** is the air temperature and **BT** is the bean temperature.
 
 <p><img src="images/connected.png" width="800" alt="Artisan after pressing ON: live readings on the right, fan and heat buttons at the bottom"></p>
 
@@ -19,13 +21,23 @@ Keep the bridge app open while you roast. On a laptop, keep the lid open too.
 
 ## 2. Choose a curve, or roast by hand
 
-To follow a curve, click **Load** under **TEMPLATE** and pick a roast saved in Artisan. Before Artisan 5, choose **Roast > Background**, then **Load**. The roaster then adjusts its own heater to follow the bean temperature in that curve. You still set the fan yourself.
+**To follow a curve**
 
-To roast by hand, leave the template empty. If a curve is already loaded, click **Clear**.
+- Artisan 5: click **Load** under **TEMPLATE** and pick a saved roast.
+- Earlier versions: choose **Roast > Background**, then **Load**.
+
+The roaster adjusts its own heater to follow the bean temperature in that curve. You still set the fan yourself.
+
+**To roast by hand**
+
+- Leave the template empty. If a curve is already loaded, click **Clear**.
 
 <p><img src="images/template.png" width="640" alt="The TEMPLATE panel on Artisan's start screen, with the Load button"></p>
 
-If you have no saved roast yet, open the [sample curve](../artisan/Reference%20Curve%20%28no%20fan%29.alog) and click **Download raw file** above the text. It starts with a cold roaster at 36 °C, so skip the preheating, and it reaches 199 °C after 8 minutes. It's an example, not a recipe for your beans. You can also [draw your own curve](../artisan/CURVE_EDIT.md).
+**If you have no saved roast yet**
+
+- [Draw your own curve](../artisan/CURVE_EDIT.md), or open the [sample curve](../artisan/Reference%20Curve%20%28no%20fan%29.alog) and click **Download raw file** above the text.
+- The sample starts with a cold roaster at 36 °C, so skip the preheating. It reaches 199 °C after 8 minutes. It's an example, not a recipe for your beans.
 
 ## 3. Set the fan and preheat
 
@@ -36,13 +48,20 @@ If you have no saved roast yet, open the [sample curve](../artisan/Reference%20C
 
 ## 4. Add the beans
 
-Click **START**, add the beans, and click **CHARGE** straight away. If you wait between the two clicks, the heater follows the curve late by that time.
+1. Click **START**.
+2. Add the beans.
+3. Click **CHARGE** straight away. If you wait between the two clicks, the heater follows the curve late by that time.
 
 <p><img src="images/charge.png" width="500" alt="The row of buttons below the graph after pressing START: CHARGE, DRY END, FC START, DROP, COOL END and EVENT"></p>
 
 **If you follow a curve, check that the heater reading changes by itself and BT stays close to the curve.** The roaster can miss the command to start. The heater then stays where you set it, and the app can't tell.
 
-To take over from the curve, click **Heat 0**, wait until the heater reads 0, and then set the heat yourself. The other heat buttons only last until the next target from the curve.
+To take over from the curve:
+
+1. Click **Heat 0** and wait until the heater reads 0.
+2. Set the heat yourself.
+
+Without **Heat 0** first, a heat button only lasts until the next target from the curve.
 
 ## 5. Finish
 

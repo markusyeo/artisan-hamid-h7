@@ -2,7 +2,10 @@
 
 [Back to the start page](../README.md) · Next: [Roast](roast.md)
 
-You do this once. You need a computer with Bluetooth and [Artisan](https://artisan.tools/download/) 2.8.4 or later.
+You do this once. You need:
+
+- A computer with Bluetooth Low Energy (Bluetooth 4.0 or later).
+- [Artisan](https://artisan.tools/download/) 2.8.4 or later.
 
 ## 1. Download the app
 
@@ -43,11 +46,15 @@ The app isn't signed with a paid certificate, so your computer warns you the fir
 <details>
 <summary>Linux</summary>
 
-Extract the zip and run **Hamid H7 Bridge**. It needs BlueZ, which most desktop systems already have.
+1. Extract the zip.
+2. Run **Hamid H7 Bridge**. It needs BlueZ 5.55 or later, which most desktop systems already have.
 
 </details>
 
-Turn the roaster on. After a few seconds, the window shows it as **Connected**. If the app says that port 8080 is already in use, close the other copy of the app and open it again.
+Turn the roaster on. After a few seconds, the window shows it as **Connected**. If it doesn't:
+
+- **Roaster not found.** Go through [these checks](../README.md#faq).
+- **Port 8080 is already in use.** Close the other copy of the app and open it again.
 
 <p><img src="images/bridge-app.png" width="560" alt="The Hamid H7 Bridge window on a Mac. The roaster is connected and Artisan is not. Below are the Start, Stop and Reconnect buttons, and a separate Turn heater off button"></p>
 
