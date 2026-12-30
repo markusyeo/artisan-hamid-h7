@@ -164,7 +164,7 @@ macOS grants Bluetooth to the app that the bridge runs in, such as Terminal, and
 
 ### Commands do not take effect
 
-- Check that `getData` returns `"status": "Connected"`.
+- Check that `getData` returns `"status": "success"`.
 - Read the log for write errors and refused commands.
 - Leave at least 1 second between commands of the same type.
 

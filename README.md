@@ -1,6 +1,6 @@
 # Hamid H7 Bridge
 
-A small app that connects a Hamid H7 or H7s coffee roaster to [Artisan](https://artisan.tools), the free roasting software. It works on Mac, Windows and Linux.
+Hamid H7 Bridge is a small app that connects a Hamid H7 or H7s coffee roaster to [Artisan](https://artisan.tools), the free roasting software. It works on Mac, Windows and Linux.
 
 ### [Download the app](https://github.com/markusyeo/artisan-hamid-h7/releases/latest)
 
@@ -41,7 +41,7 @@ We know about the knobs from reading the firmware. We haven't tried this on a re
 
 ## More
 
-- [Firmware patch](https://github.com/markusyeo/hamid-h7-firmware). Optional. It makes the temperature steps finer, about 0.25 °C instead of 1 °C. The app works without it.
+- [Firmware patch](https://github.com/markusyeo/hamid-h7-firmware). You don't need it. It makes the temperature steps finer, about 0.25 °C instead of 1 °C.
 - [What has been tested](docs/setup.md#what-has-been-tested)
 - [Developer guide](docs/development.md)
 - [MIT license](LICENSE)
