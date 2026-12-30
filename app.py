@@ -28,6 +28,7 @@ APP_NAME = "Hamid H7 Bridge"
 REFRESH_MS = 500
 MAX_LOG_LINES = 500
 RED = "#b3261e"
+RED_ON_DARK = "#ffb4ab"
 
 ROASTER_STATES: dict[State, str] = {
     "searching": "Searching...",
@@ -194,7 +195,7 @@ class Window:
             ttk.Label(frame, text=label).grid(row=row, column=0, sticky="w", padx=(0, 16), pady=3)
             ttk.Label(frame, textvariable=text).grid(row=row, column=1, sticky="w", pady=3)
 
-        self.warning = ttk.Label(frame, foreground=RED, wraplength=420)
+        self.warning = ttk.Label(frame, style="Danger.TLabel", wraplength=420)
         self.warning.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(8, 8))
         self.warning.bind("<Configure>", lambda e: self.warning.configure(wraplength=e.width))
 
@@ -209,7 +210,6 @@ class Window:
         # Apart from the connection buttons, because it is not the "off" to a "Start".
         safety = ttk.LabelFrame(frame, text="If Artisan stops responding", padding=8)
         safety.grid(row=5, column=0, columnspan=2, sticky="ew", pady=(0, 12))
-        ttk.Style().configure("Danger.TButton", foreground=RED)
         self.heater_button = ttk.Button(
             safety,
             text="Turn heater off",
@@ -226,13 +226,27 @@ class Window:
         buttons.grid(row=7, column=0, columnspan=2, sticky="ew", pady=(12, 0))
         ttk.Button(buttons, text="Copy log", command=self.copy_log).pack(side="left")
         ttk.Button(buttons, text="Quit", command=self.quit).pack(side="right")
+        self._color_warnings()
 
     def start(self) -> None:
         self.thread.start()
         self.refresh()
 
+    def _color_warnings(self) -> None:
+        """Keep the red readable. macOS can switch to dark mode while the app is open."""
+        # Only macOS changes the window's background. Elsewhere, the theme is light.
+        dark = sys.platform == "darwin" and self.root.tk.getboolean(
+            self.root.tk.call("::tk::unsupported::MacWindowStyle", "isdark", self.root)
+        )
+        red = RED_ON_DARK if dark else RED
+        style = ttk.Style()
+        for name in ("Danger.TLabel", "Danger.TButton"):
+            if str(style.lookup(name, "foreground")) != red:
+                style.configure(name, foreground=red)
+
     def refresh(self) -> None:
         self._show_log()
+        self._color_warnings()
         if not self.thread.is_alive():
             self._finish()
             return
