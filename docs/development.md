@@ -85,8 +85,8 @@ Available levels: `debug`, `info`, `warning`, `error`, `critical`, and `none`. T
 - **Hardware control.** Controls heater power, fan speed, and PID target temperature.
 - **Live telemetry.** Streams Bean Temperature (BT) and Environment Temperature (ET) readings every second.
 - **Connection keepalive.** Sends periodic background writes to prevent roaster idle disconnects.
-- **Honest outages.** Shows missing values in Artisan when readings stop, instead of the last ones.
-- **Safe write pacing.** Paces writes by hardware timestamps to prevent roaster microcontroller buffer overflows.
+- **Missing readings.** Shows missing values in Artisan when readings stop, instead of the last ones.
+- **Write pacing.** Leaves at least 1 second between writes, so that the roaster's buffer doesn't overflow.
 
 ## Heater safety rules in the code
 
@@ -98,7 +98,7 @@ Keep these when you change the bridge. The points about the firmware come from r
 - **DROP turns PID and the heater off.** The bridge checks that the heater reads 0, and repeats the command once if it doesn't.
 - **Heat 0 also turns PID off.** Otherwise the next PID target from Artisan turns the heater back on.
 - **The fan stays at 30% or more while PID is on.** The firmware cuts the heater at a lower fan speed in manual mode, but we found no such check in PID mode. If the roaster reports heat with a slower fan, the bridge turns the heater and PID off.
-- **PID targets are refused after PID was turned off,** until `pidOn`. Artisan keeps sending them, and one would turn the heater back on if the roaster had missed the command to turn PID off. Targets above 250 °C are always refused.
+- **The bridge refuses PID targets after PID was turned off,** until `pidOn`. Artisan keeps sending them, and one would turn the heater back on if the roaster had missed the command to turn PID off. It always refuses targets above 250 °C.
 - **Web pages can't connect.** Only programs on the same computer can control the roaster.
 
 The bridge can't cover these: Bluetooth dropping (the firmware has no timeout that we could find), a missed command to turn PID on, and targets that stop when the curve ends or Artisan closes. In each case, the heater stays at its last setting. While PID is on, the firmware also skips the code that reads the heater and fan knobs, and losing the Bluetooth connection doesn't turn PID off. Only the power switch then turns the heater off.
@@ -128,15 +128,15 @@ Artisan sends JSON messages to `ws://localhost:8080`.
 | `pidOff` | None | None | Disables roaster PID temperature regulation, which also sets the heater to 0. |
 | `setPID` | Float | Above 0, up to 250 | Sets the PID target temperature in degrees Celsius. Refused after `pidOff` or `setHeater` 0, until the next `pidOn`. |
 
-### Command lifecycle and execution guarantees
+### What happens to a command
 
 - **Immediate response.** Commands return `{"status": "accepted"}` immediately and execute in the background.
 - **No roaster.** Artisan stays connected while the bridge is stopped, searching or reconnecting. `getData` then returns an empty `data` field, and every other command returns an error.
-- **Write pacing.** Hardware writes are spaced at least 1.0 second apart based on previous execution timestamps.
-- **Command supersession.** A new command of a given type cancels any pending write of that same type.
-- **Telemetry echo confirmation.** `setFan`, `setHeater` and `pidOff` commands poll roaster telemetry notifications. If the roaster does not report the requested target within 5.0 seconds, the bridge retries the write once.
+- **Write pacing.** The bridge waits at least 1 second between writes to the roaster.
+- **Replaced commands.** A new command cancels a waiting command of the same type.
+- **Confirmation.** After `setFan`, `setHeater` and `pidOff`, the bridge checks the roaster's readings. If they don't show the requested value within 5 seconds, it sends the command once more.
 - **Repeated readings.** After `pidOff`, `setHeater` 0, Stop or Reconnect, the bridge ignores a `setHeater` value that matches one of the last three heater readings it gave Artisan. The settings files from before 30 December 2026 could make Artisan send such old readings back as commands.
-- **Accumulative stepping.** `fanStep` and `heaterStep` resolve relative to the latest pending target rather than lagging telemetry. Rapid button clicks accumulate accurately without losing intermediate steps.
+- **Steps.** `fanStep` and `heaterStep` add to the latest waiting target, not to the last reading. Several quick clicks add up.
 
 ## Troubleshooting from source
 
@@ -158,15 +158,15 @@ macOS grants Bluetooth to the app that the bridge runs in, such as Terminal, and
 
 ### Connection drops frequently
 
-- Check Bluetooth signal strength and remove physical obstructions.
-- Ensure no other application or phone is connected to the roaster.
-- Restart the bridge with `--log-level debug` to inspect reconnection events.
+- Move the computer closer to the roaster.
+- Check that no other app or phone is connected to the roaster.
+- Restart the bridge with `--log-level debug` and read the log.
 
 ### Commands do not take effect
 
-- Verify the WebSocket telemetry payload reports `"status": "Connected"`.
-- Check bridge terminal logs for hardware write errors or rejection notices.
-- Avoid sending conflicting inputs faster than the 1.0 second hardware pacing window.
+- Check that `getData` returns `"status": "Connected"`.
+- Read the log for write errors and refused commands.
+- Leave at least 1 second between commands of the same type.
 
 ## Architecture
 
