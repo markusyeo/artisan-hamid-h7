@@ -59,7 +59,7 @@ To take over from the curve, click **Heat 0** and wait until the heater reads 0.
 
 <p><img src="images/drop.png" width="800" alt="Artisan after pressing DROP, with the heater reading 0"></p>
 
-To keep the roast, choose **File > Save**. A saved roast can be loaded as a curve.
+To keep the roast, choose **File > Save**. You can load a saved roast as a curve.
 
 ## The buttons in the app
 

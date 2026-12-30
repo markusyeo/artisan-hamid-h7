@@ -27,7 +27,7 @@ Switch the roaster off at its power switch. This also stops the fan.
 
 The heater also stays on when the curve ends, or when you close Artisan during a roast. The app still works then, so click **Turn heater off** in the app.
 
-Neither the roaster's firmware nor this app has a limit that we know of to switch the heater off when it gets too hot.
+The app doesn't switch the heater off when the roaster gets too hot, and we found nothing in the roaster's firmware that does.
 
 ## Fix a problem
 
