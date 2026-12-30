@@ -47,7 +47,7 @@ Extract the zip and run **Hamid H7 Bridge**. It needs BlueZ, which most desktop 
 
 </details>
 
-Turn the roaster on. After a few seconds, the window shows it as **Connected**.
+Turn the roaster on. After a few seconds, the window shows it as **Connected**. If the app says that port 8080 is already in use, close the other copy of the app and open it again.
 
 <p><img src="images/bridge-app.png" width="560" alt="The Hamid H7 Bridge window on a Mac. The roaster is connected and Artisan is not. Below are the Start, Stop and Reconnect buttons, and a separate Turn heater off button"></p>
 
@@ -70,5 +70,16 @@ Keep Artisan in Celsius. The roaster reads every target temperature as Celsius.
 
 > [!IMPORTANT]
 > Did you download the app before 30 December 2026? Download it again and load the new settings file. With the older files, the heater could turn back on after DROP.
+
+## What has been tested
+
+| | Real H7 | Simulated roaster |
+| --- | --- | --- |
+| Mac app, Apple silicon | An earlier build, on one H7. Quitting it turned the heater off | Yes |
+| Start, Stop and Reconnect | **Not yet** | Yes, in the middle of a roast in Artisan 5 |
+| Settings file | **Not yet** | Full roasts in Artisan 5. A nearly identical earlier file worked in Artisan 2.8.4 to 5.0 |
+| Windows, Linux and Intel Mac apps | **Not yet** | Automated checks only |
+
+The Artisan pictures in these guides are screenshots taken on Linux with a simulated roaster, so your windows look slightly different. We added the orange outlines.
 
 Next: [Roast](roast.md)

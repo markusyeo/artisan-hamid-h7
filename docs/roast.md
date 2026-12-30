@@ -11,7 +11,7 @@ You need to [set up the bridge and Artisan](setup.md) first.
 
 Open the bridge app and wait for **Connected**. Then click **ON** in Artisan. The readings appear on the right. **ET** is the air temperature and **BT** is the bean temperature.
 
-**Check that the temperatures show before you turn on the heat.** The heat buttons can work even when the readings don't.
+**Check that the temperatures show before you turn on the heat.** The heat buttons can work even when the readings don't. If no temperatures show, load `Hamid H7.aset` from the latest release again.
 
 <p><img src="images/connected.png" width="800" alt="Artisan after pressing ON: live readings on the right, fan and heat buttons at the bottom"></p>
 
@@ -54,3 +54,20 @@ To take over from the curve, click **Heat 0**, wait until the heater reads 0, an
 <p><img src="images/drop.png" width="800" alt="Artisan after pressing DROP, with the heater reading 0"></p>
 
 To keep the roast, choose **File > Save**. You can load it as a curve next time.
+
+## The buttons in the app
+
+You control the roast in Artisan. These buttons are for the connection to the roaster.
+
+| Button | What it does |
+| --- | --- |
+| **Stop** | Turns the heater off, checks that it reads 0, and disconnects. Another app can then use the roaster |
+| **Start** | Connects to the roaster again |
+| **Reconnect** | Drops the connection and makes a new one. Use it when the readings stop |
+| **Turn heater off** | Turns the heater off and stays connected. Use it if Artisan stops responding |
+
+If the heater may be on, Stop and Reconnect ask you first and then turn it off. Artisan needs no clicks. It shows no temperatures while the roaster is disconnected, and they come back by themselves.
+
+**After Stop or Reconnect, the roast no longer follows its curve.** Set the heat yourself until you finish.
+
+Stop, Start and Reconnect have only been tried with a simulated roaster so far.

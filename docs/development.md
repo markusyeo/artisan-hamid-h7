@@ -11,6 +11,8 @@ The bridge talks to the roaster over Bluetooth Low Energy (BLE), and serves Arti
 +-------------------+           +-----------------------+           +-------------------+
 ```
 
+A [built-in Artisan driver](https://github.com/markusyeo/artisan/tree/hamid-h7-ble-2) would replace the bridge. It has only run with a simulated roaster, and it isn't part of Artisan.
+
 ## Requirements
 
 - Python 3.10 or newer (managed automatically by uv).
