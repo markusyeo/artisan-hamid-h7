@@ -39,4 +39,4 @@ The bridge ignores targets above 250 °C.
 
 ## 5. Use it
 
-Load the curve under **TEMPLATE** before your next roast, as described in the [main README](../README.md#2-choose-a-curve-or-roast-by-hand). Try a new curve without beans first.
+Load the curve under **TEMPLATE** before your next roast, as described in the [roasting guide](../docs/roast.md#2-choose-a-curve-or-roast-by-hand). Try a new curve without beans first.

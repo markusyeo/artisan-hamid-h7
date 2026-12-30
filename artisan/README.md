@@ -1,6 +1,6 @@
 # Artisan files for the Hamid H7 and H7s
 
-To set up Artisan, follow the steps with pictures in the [main README](../README.md#set-up). This page explains what each file is for. You need Artisan 2.8.4 or later.
+To set up Artisan, follow the steps with pictures in the [setup guide](../docs/setup.md). This page explains what each file is for. You need Artisan 2.8.4 or later.
 
 **If you loaded a settings file before 30 December 2026, load the new one.** With the old files, the heater could turn back on after DROP. To keep your own settings instead, see [below](#the-heater-turns-back-on-after-drop).
 
